@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+:root {
+  --obsidian: #0e0d0b;
+  --obsidian-elevated: #141210;
+  --obsidian-card: #191613;
+  --champagne: #e0c097;
+  --bronze: #a88b64;
+  --crimson: #8f2426;
+  --sapphire: #3d6085;
+  --emerald: #2d6a4f;
+  --font-cinzel: 'Cinzel', 'Didot', 'Bodoni MT', Georgia, serif;
+  --font-cormorant: 'Cormorant Garamond', 'Baskerville', Georgia, serif;
+  --font-inter: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--obsidian);
+    color: var(--champagne);
+    font-family: var(--font-inter);
+    -webkit-font-smoothing: antialiased;
+    color-scheme: dark;
+  }
+}
+
+.font-display {
+  font-family: var(--font-cinzel);
+}
+
+.font-serif-quote {
+  font-family: var(--font-cormorant);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Private Members' Club grain & hairline glow */
+.velvet-surface {
+  background: radial-gradient(circle at top, rgba(224, 192, 151, 0.045), transparent 55%),
+    linear-gradient(180deg, #141210 0%, #0e0d0b 100%);
+}
+
+.velvet-card {
+  background-color: rgba(20, 18, 16, 0.92);
+  border: 1px solid rgba(168, 139, 100, 0.24);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+}
+
+.velvet-hairline {
+  border-color: rgba(168, 139, 100, 0.22);
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0e0d0b;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(168, 139, 100, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(224, 192, 151, 0.55);
+}

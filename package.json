@@ -1,0 +1,20 @@
+{
+  "name": "the-velvet-syndicate",
+  "private": true,
+  "version": "1.0.0",
+  "description": "The Velvet Syndicate — Private Members' Club Noir Social Deduction Web Application",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@velvet/web",
+    "build": "npm run build --workspace=@velvet/engine && npm run build --workspace=@velvet/web",
+    "test": "npm run test --workspace=@velvet/engine",
+    "test:watch": "npm run test:watch --workspace=@velvet/engine",
+    "typecheck": "npm run typecheck --workspace=@velvet/engine && npm run typecheck --workspace=@velvet/web"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
