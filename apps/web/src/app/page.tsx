@@ -164,6 +164,18 @@ export default function LandingPage() {
         </div>
       </main>
 
+      <footer className="max-w-5xl w-full mx-auto px-5 py-6 mt-4 border-t velvet-hairline flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#A88B64]">
+        <span className="uppercase tracking-[0.2em]">THE VELVET SYNDICATE</span>
+        <div className="flex items-center gap-5">
+          <Link href="/privacy" className="hover:text-[#E0C097] transition">
+            Privacy Policy
+          </Link>
+          <Link href="/terms" className="hover:text-[#E0C097] transition">
+            Terms of Service
+          </Link>
+        </div>
+      </footer>
+
       <RoleCodexModal
         roleId={codexRole}
         onSelectRole={(id) => setCodexRole(id)}
