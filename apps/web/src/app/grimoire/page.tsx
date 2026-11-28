@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useVelvetStore, type WorkspaceStep } from '@/lib/store';
@@ -61,17 +62,28 @@ export default function GrimoireWorkspacePage() {
   }, [restoreTransferredGame]);
 
   return (
-    <div className="min-h-screen flex flex-col pb-20 md:pb-8">
+    <div className="min-h-screen flex flex-col pb-24 md:pb-10">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#0E0D0B]/90 backdrop-blur-md border-b velvet-hairline">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex flex-col">
-            <span className="text-[9px] uppercase tracking-[0.28em] text-[#A88B64]">
-              EST. AFTER DARK
-            </span>
-            <span className="font-display text-sm sm:text-base tracking-[0.18em] text-[#E0C097]">
-              THE VELVET SYNDICATE
-            </span>
+      <header className="sticky top-0 z-30 bg-[#0b0a09]/90 backdrop-blur-md border-b velvet-hairline">
+        <div className="max-w-6xl mx-auto px-4 h-14 sm:h-16 flex items-center justify-between gap-3">
+          <Link href="/" className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg overflow-hidden border border-[#E0C097]/35 shrink-0">
+              <Image
+                src="/logo.png"
+                alt="The Velvet Syndicate"
+                width={32}
+                height={32}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="min-w-0">
+              <span className="hidden sm:block text-[9px] uppercase tracking-[0.28em] text-[#A88B64]">
+                MODE A · GRIMOIRE
+              </span>
+              <span className="font-display text-xs sm:text-base tracking-[0.16em] text-[#F2DAB5] truncate block">
+                THE VELVET SYNDICATE
+              </span>
+            </div>
           </Link>
 
           {/* Desktop 4-Step Stepper */}
@@ -84,9 +96,9 @@ export default function GrimoireWorkspacePage() {
                   key={s.id}
                   type="button"
                   onClick={() => setActiveStep(s.id)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs tracking-wider transition ${
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs tracking-wider transition ${
                     active
-                      ? 'bg-[#E0C097]/15 border border-[#E0C097]/45 text-[#E0C097]'
+                      ? 'bg-[#E0C097]/15 border border-[#E0C097]/45 text-[#F2DAB5]'
                       : 'text-[#A88B64] hover:text-[#E0C097] hover:bg-white/5'
                   }`}
                 >
@@ -97,12 +109,12 @@ export default function GrimoireWorkspacePage() {
             })}
           </nav>
 
-          {/* Right Utilities: Match History + Role Codex + Universal Issue Reporter (⚑) */}
-          <div className="flex items-center gap-2">
+          {/* Right Utilities: Match History + Role Codex + Universal Issue Reporter */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setHistoryOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border velvet-hairline text-xs text-[#A88B64] hover:text-[#E0C097]"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[38px] rounded-xl border velvet-hairline bg-[#141210]/80 text-xs text-[#A88B64] hover:text-[#E0C097] transition"
               title="Recent Match History (72h)"
             >
               <History className="w-3.5 h-3.5" />
@@ -110,8 +122,8 @@ export default function GrimoireWorkspacePage() {
             </button>
             <button
               type="button"
-              onClick={() => openCodex('detective')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border velvet-hairline text-xs text-[#A88B64] hover:text-[#E0C097]"
+              onClick={() => openCodex('browse')}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[38px] rounded-xl border border-[#E0C097]/30 bg-[#141210]/80 text-xs text-[#E0C097] hover:border-[#E0C097]/70 transition"
             >
               <BookOpen className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Codex</span>
@@ -119,7 +131,7 @@ export default function GrimoireWorkspacePage() {
             <button
               type="button"
               onClick={() => setIssueModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border velvet-hairline text-xs text-[#A88B64] hover:text-[#E0C097]"
+              className="p-2 min-w-[38px] min-h-[38px] rounded-xl border velvet-hairline bg-[#141210]/80 text-xs text-[#A88B64] hover:text-[#E0C097] flex items-center justify-center transition"
               title="Report an Issue (Spoiler-Safe)"
               aria-label="Report an Issue"
             >
@@ -130,9 +142,9 @@ export default function GrimoireWorkspacePage() {
       </header>
 
       {/* Active Workspace Step */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-4">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-5 sm:py-6 space-y-4">
         {handoffBanner && (
-          <div className="px-4 py-2.5 rounded-lg bg-[#2D6A4F]/20 border border-[#2D6A4F]/50 text-xs text-[#86D3AE] flex items-center justify-between">
+          <div className="px-4 py-2.5 rounded-xl bg-[#2D6A4F]/20 border border-[#2D6A4F]/50 text-xs text-[#86D3AE] flex items-center justify-between">
             <span>{handoffBanner}</span>
             <button
               type="button"
@@ -152,7 +164,7 @@ export default function GrimoireWorkspacePage() {
 
       {/* Mobile Bottom Navigation */}
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#141210]/95 backdrop-blur-md border-t velvet-hairline grid grid-cols-4"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#110f0d]/95 backdrop-blur-md border-t velvet-hairline grid grid-cols-4 pb-safe"
         aria-label="Mobile Workspace Navigation"
       >
         {STEPS.map((s) => {
@@ -163,12 +175,15 @@ export default function GrimoireWorkspacePage() {
               key={s.id}
               type="button"
               onClick={() => setActiveStep(s.id)}
-              className={`flex flex-col items-center justify-center py-2.5 gap-1 text-[10px] uppercase tracking-wider ${
-                active ? 'text-[#E0C097] bg-[#E0C097]/10' : 'text-[#A88B64]'
+              className={`relative flex flex-col items-center justify-center py-2.5 gap-1 text-[10px] uppercase tracking-wider transition ${
+                active ? 'text-[#F2DAB5]' : 'text-[#A88B64]'
               }`}
             >
-              <Icon className="w-4 h-4" />
-              <span>{s.short}</span>
+              {active && (
+                <span className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-gradient-to-r from-[#8F2426] via-[#E0C097] to-[#8F2426]" />
+              )}
+              <Icon className={`w-4 h-4 ${active ? 'text-[#E0C097]' : ''}`} />
+              <span className={active ? 'font-semibold' : ''}>{s.short}</span>
             </button>
           );
         })}

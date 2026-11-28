@@ -156,31 +156,39 @@ export function HoldToPeekModal({
         onPointerUp={stopHold}
         onPointerLeave={stopHold}
         onPointerCancel={stopHold}
-        className={`relative rounded-2xl border p-6 sm:p-8 min-h-[260px] flex flex-col items-center justify-center cursor-pointer transition-all touch-none ${
+        className={`relative rounded-2xl border p-6 sm:p-8 min-h-[280px] flex flex-col items-center justify-center cursor-pointer transition-all touch-none ${
           revealed
-            ? 'border-[#E0C097] bg-[#191613] shadow-[0_0_40px_rgba(224,192,151,0.12)]'
-            : 'border-[#A88B64]/35 bg-[#0E0D0B] hover:border-[#E0C097]/60'
+            ? def.faction === 'syndicate'
+              ? 'border-[#b83235] bg-gradient-to-b from-[#2a1213] to-[#120c0c] shadow-[0_0_50px_rgba(143,36,38,0.35)]'
+              : def.faction === 'town'
+              ? 'border-[#5b86b5] bg-gradient-to-b from-[#131d29] to-[#0f1114] shadow-[0_0_50px_rgba(61,96,133,0.28)]'
+              : 'border-[#E0C097] bg-gradient-to-b from-[#241d15] to-[#120f0c] shadow-[0_0_50px_rgba(224,192,151,0.24)]'
+            : 'border-[#A88B64]/35 bg-[#0b0a09] hover:border-[#E0C097]/60'
         }`}
       >
         {revealed ? (
-          <div className="space-y-3 animate-in fade-in duration-150">
-            <div className="w-16 h-16 mx-auto rounded-full bg-[#141210] border border-[#E0C097]/50 flex items-center justify-center">
+          <div className="space-y-3 animate-reveal-pop">
+            <div className="w-16 h-16 mx-auto rounded-full bg-[#0b0a09] border border-[#E0C097]/55 flex items-center justify-center shadow-lg">
               <RoleEmblem emblem={def.emblem} faction={def.faction} size={36} />
             </div>
             <p className="text-[10px] uppercase tracking-[0.28em] text-[#A88B64]">
               {def.faction === 'syndicate' ? 'THE VELVET SYNDICATE' : def.faction.toUpperCase()}
             </p>
-            <h3 className="font-display text-2xl tracking-wider text-[#E0C097]">{def.name}</h3>
-            <p className="font-serif-quote italic text-sm text-[#A88B64]">“{def.tagline}”</p>
-            <p className="text-xs text-[#E0C097]/90 leading-relaxed max-w-sm mx-auto">
+            <h3 className="font-display text-2xl sm:text-3xl tracking-wider text-[#F2DAB5]">
+              {def.name}
+            </h3>
+            <p className="font-serif-quote italic text-sm sm:text-base text-[#A88B64]">
+              “{def.tagline}”
+            </p>
+            <p className="text-xs sm:text-sm text-[#E0C097]/90 leading-relaxed max-w-sm mx-auto">
               {def.ability}
             </p>
             {visibleTeammates.length > 0 && (
-              <div className="mt-2 p-2.5 rounded-lg bg-[#8F2426]/20 border border-[#8F2426]/50 text-xs">
+              <div className="mt-2 p-3 rounded-xl bg-[#8F2426]/25 border border-[#8F2426]/60 text-xs">
                 <p className="text-[10px] uppercase tracking-widest text-[#F09A9B] mb-0.5">
                   SYNDICATE ALLIES
                 </p>
-                <p className="text-[#E0C097]">
+                <p className="text-[#F2DAB5] font-medium">
                   {visibleTeammates
                     .map((t) => `${t.name} (${getRoleDef(t.role).name})`)
                     .join(' · ')}
@@ -190,8 +198,8 @@ export function HoldToPeekModal({
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="relative w-24 h-24 mx-auto flex items-center justify-center">
-              <svg className="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+            <div className="relative w-28 h-28 mx-auto flex items-center justify-center">
+              <svg className="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
                 <circle
                   cx="50"
                   cy="50"
@@ -212,11 +220,11 @@ export function HoldToPeekModal({
                   strokeLinecap="round"
                 />
               </svg>
-              <div className="absolute inset-3 rounded-full bg-[#8F2426]/85 border border-[#E0C097]/50 flex items-center justify-center shadow-inner">
-                <Fingerprint className="w-8 h-8 text-[#E0C097]" />
+              <div className="absolute inset-3.5 rounded-full bg-gradient-to-br from-[#a82b2e] to-[#681417] border border-[#E0C097]/60 flex items-center justify-center shadow-inner animate-seal-pulse">
+                <Fingerprint className="w-9 h-9 text-[#F2DAB5]" />
               </div>
             </div>
-            <p className="font-display text-xs tracking-[0.25em] uppercase text-[#E0C097]">
+            <p className="font-display text-xs sm:text-sm tracking-[0.25em] uppercase text-[#F2DAB5]">
               HOLD WAX SEAL TO PEEK
             </p>
             <p className="text-[11px] text-[#A88B64]">

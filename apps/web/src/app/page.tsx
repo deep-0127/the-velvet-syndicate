@@ -1,143 +1,189 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { RoleEmblem } from '@/components/RoleEmblem';
-import { RoleCodexModal } from '@/components/RoleCodexModal';
+import { RoleCodexModal, type CodexTarget } from '@/components/RoleCodexModal';
 import { IssueReporterModal } from '@/components/IssueReporterModal';
 import { HostAuthPanel } from '@/components/HostAuthPanel';
-import type { RoleId } from '@velvet/engine';
-import { ArrowRight, BookOpen, Flag, KeyRound, Smartphone, Sparkles, Tablet } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  Flag,
+  KeyRound,
+  Smartphone,
+  Sparkles,
+  Tablet,
+} from 'lucide-react';
 
 export default function LandingPage() {
-  const [codexRole, setCodexRole] = useState<RoleId | null>(null);
+  const [codexTarget, setCodexTarget] = useState<CodexTarget>(null);
   const [issueOpen, setIssueOpen] = useState(false);
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Top Minimal Header */}
-      <header className="max-w-6xl w-full mx-auto px-5 py-5 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <RoleEmblem emblem="signet" faction="syndicate" size={22} />
-          <span className="text-[10px] uppercase tracking-[0.3em] text-[#A88B64]">
-            EST. AFTER DARK · PRIVATE MEMBERS ONLY
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setCodexRole('godfather')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border velvet-hairline text-xs text-[#A88B64] hover:text-[#E0C097]"
-          >
-            <BookOpen className="w-3.5 h-3.5" /> Role Codex
-          </button>
-          <button
-            type="button"
-            onClick={() => setIssueOpen(true)}
-            className="p-2 rounded-lg border velvet-hairline text-[#A88B64] hover:text-[#E0C097]"
-            title="Report an Issue"
-            aria-label="Report an Issue"
-          >
-            <Flag className="w-3.5 h-3.5" />
-          </button>
+      {/* Sticky Mobile-First Minimal Header */}
+      <header className="sticky top-0 z-30 bg-[#0b0a09]/85 backdrop-blur-md border-b velvet-hairline">
+        <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg overflow-hidden border border-[#E0C097]/35 shrink-0 shadow-md">
+              <Image
+                src="/logo.png"
+                alt="The Velvet Syndicate"
+                width={32}
+                height={32}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="font-display text-xs sm:text-sm tracking-[0.2em] text-[#E0C097] truncate">
+                THE VELVET SYNDICATE
+              </p>
+              <p className="hidden sm:block text-[9px] uppercase tracking-[0.28em] text-[#A88B64]">
+                EST. AFTER DARK · PRIVATE MEMBERS ONLY
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCodexTarget('browse')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl border border-[#E0C097]/30 bg-[#141210]/80 text-xs text-[#E0C097] hover:border-[#E0C097]/70 hover:bg-[#E0C097]/10 active:scale-[0.98] transition"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-[#E0C097]" />
+              <span>Role Codex</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIssueOpen(true)}
+              className="p-2 min-w-[38px] min-h-[38px] rounded-xl border velvet-hairline bg-[#141210]/80 text-[#A88B64] hover:text-[#E0C097] flex items-center justify-center active:scale-[0.98] transition"
+              title="Report an Issue"
+              aria-label="Report an Issue"
+            >
+              <Flag className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-5 py-8 sm:py-12 flex flex-col items-center text-center space-y-8">
-        <div className="space-y-4 max-w-3xl">
-          <p className="text-[11px] uppercase tracking-[0.36em] text-[#A88B64]">
-            A GAME OF DECEIT · DECADENCE · DISTRUST
-          </p>
-          <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl tracking-[0.16em] text-[#E0C097] leading-tight">
-            THE VELVET SYNDICATE
-          </h1>
-          <div className="w-32 h-px bg-gradient-to-r from-transparent via-[#A88B64] to-transparent mx-auto" />
-          <p className="font-serif-quote italic text-xl sm:text-2xl text-[#E0C097]/85">
-            “An invitation to belong. A temptation to betray.”
-          </p>
-        </div>
+      {/* Main Content */}
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-12 pb-10 flex flex-col items-center text-center space-y-7 sm:space-y-10">
+        {/* Dramatic Noir Crest Hero */}
+        <section className="space-y-4 max-w-3xl flex flex-col items-center">
+          <div className="relative">
+            <div className="absolute -inset-3 rounded-3xl bg-gradient-to-b from-[#8F2426]/35 via-[#E0C097]/15 to-transparent blur-2xl pointer-events-none" />
+            <div className="relative w-24 h-24 sm:w-32 sm:h-32 rounded-2xl overflow-hidden border border-[#E0C097]/45 shadow-[0_18px_50px_rgba(0,0,0,0.75)]">
+              <Image
+                src="/logo.png"
+                alt="The Velvet Syndicate Crest"
+                width={128}
+                height={128}
+                priority
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
 
-        {/* Host Login Directly on the First Page */}
-        <div className="w-full max-w-2xl">
-          <HostAuthPanel />
-        </div>
+          <div className="space-y-2.5">
+            <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.34em] text-[#A88B64]">
+              A GAME OF DECEIT · DECADENCE · DISTRUST
+            </p>
+            <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl tracking-[0.15em] text-[#F2DAB5] leading-tight">
+              THE VELVET SYNDICATE
+            </h1>
+            <div className="w-28 h-px bg-gradient-to-r from-transparent via-[#E0C097]/80 to-transparent mx-auto" />
+            <p className="font-serif-quote italic text-lg sm:text-2xl text-[#E0C097]/85">
+              “An invitation to belong. A temptation to betray.”
+            </p>
+          </div>
+        </section>
 
-        {/* Dual-Mode Play Architecture Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 w-full text-left">
-          {/* Mode A: Tabletop */}
-          <div className="velvet-card rounded-2xl p-6 space-y-4 border border-[#E0C097]/35 flex flex-col justify-between">
+        {/* Dual-Mode Play Architecture Cards — Front & Center on Mobile */}
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 w-full text-left">
+          {/* Mode A: Single Device Tabletop */}
+          <div className="velvet-card-crimson rounded-2xl p-5 sm:p-6 space-y-4 flex flex-col justify-between transition hover:border-[#b83235]/80">
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.26em] text-[#E0C097]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.24em] text-[#F09A9B]">
                   <Tablet className="w-3.5 h-3.5" /> MODE A · SINGLE DEVICE
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-[#2D6A4F]/25 border border-[#2D6A4F] text-[10px] uppercase tracking-wider text-[#86D3AE]">
-                  Live Now
+                <span className="px-2.5 py-0.5 rounded-full bg-[#2D6A4F]/25 border border-[#2D6A4F]/70 text-[10px] uppercase tracking-wider text-[#86D3AE]">
+                  Pass &amp; Play
                 </span>
               </div>
-              <h2 className="font-display text-2xl tracking-wider text-[#E0C097]">
+              <h2 className="font-display text-xl sm:text-2xl tracking-wider text-[#F2DAB5]">
                 THE VELVET GRIMOIRE
               </h2>
-              <p className="text-xs text-[#A88B64] leading-relaxed">
-                Run an in-person party from a single Host phone or tablet. Includes auto-balanced
-                lineups, private hold-to-peek role reveals, an interactive seating ring, a guided
-                night script, morning news, ghost ballots, and live vote tracking.
+              <p className="text-xs sm:text-sm text-[#E0C097]/75 leading-relaxed">
+                Run an in-person party from one Host phone or tablet. Auto-balanced scripts,
+                hold-to-peek wax seal reveals, live seating ring, guided night script, and
+                morning headlines.
               </p>
             </div>
 
             <Link
               href="/grimoire"
-              className="w-full py-3.5 px-5 rounded-xl bg-[#8F2426] hover:bg-[#a42c2e] text-[#E0C097] font-display text-xs font-semibold tracking-[0.22em] uppercase flex items-center justify-center gap-2 transition"
+              className="w-full py-3.5 px-5 min-h-[48px] rounded-xl bg-gradient-to-r from-[#8F2426] to-[#a82b2e] hover:from-[#a42c2e] hover:to-[#bc3538] text-[#F2DAB5] font-display text-xs font-semibold tracking-[0.22em] uppercase flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(143,36,38,0.45)] active:scale-[0.99] transition"
             >
               Enter The Grimoire <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
 
           {/* Mode B: Multi-Device Live Room */}
-          <div className="velvet-card rounded-2xl p-6 space-y-4 border border-[#A88B64]/45 flex flex-col justify-between">
+          <div className="velvet-card-gold rounded-2xl p-5 sm:p-6 space-y-4 flex flex-col justify-between transition hover:border-[#E0C097]/70">
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.26em] text-[#E0C097]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.24em] text-[#E0C097]">
                   <Smartphone className="w-3.5 h-3.5" /> MODE B · MULTI-DEVICE
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-[#2D6A4F]/25 border border-[#2D6A4F] text-[10px] uppercase tracking-wider text-[#86D3AE]">
-                  Live Now
+                <span className="px-2.5 py-0.5 rounded-full bg-[#E0C097]/15 border border-[#E0C097]/40 text-[10px] uppercase tracking-wider text-[#F2DAB5]">
+                  Live Phones
                 </span>
               </div>
-              <h2 className="font-display text-2xl tracking-wider text-[#E0C097]">
+              <h2 className="font-display text-xl sm:text-2xl tracking-wider text-[#F2DAB5]">
                 LIVE ROOM COMMAND DECK
               </h2>
-              <p className="text-xs text-[#A88B64] leading-relaxed">
-                Everyone plays on their own phone—just scan a QR code or enter a 4-letter Room Code
-                with no signup required. Each guest sees only their own secret role, private clues,
-                and live voting card.
+              <p className="text-xs sm:text-sm text-[#E0C097]/75 leading-relaxed">
+                Everyone plays on their own phone—scan a QR code or enter a 4-letter Room Code
+                with zero signup. Each guest gets a private role dossier, secret clues, and live
+                voting ballot.
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
               <Link
                 href="/room/host"
-                className="py-3.5 px-4 rounded-xl bg-[#E0C097] hover:bg-[#ebd1ad] text-[#0E0D0B] font-display text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-1.5 transition"
+                className="py-3.5 px-4 min-h-[48px] rounded-xl bg-[#E0C097] hover:bg-[#f0d6b0] text-[#0b0a09] font-display text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-1.5 shadow-[0_8px_22px_rgba(224,192,151,0.22)] active:scale-[0.99] transition"
               >
                 Host Room <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <Link
                 href="/join"
-                className="py-3.5 px-4 rounded-xl border border-[#E0C097]/45 hover:bg-[#E0C097]/10 text-[#E0C097] font-display text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-1.5 transition"
+                className="py-3.5 px-4 min-h-[48px] rounded-xl border border-[#E0C097]/45 hover:bg-[#E0C097]/12 text-[#F2DAB5] font-display text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-1.5 active:scale-[0.99] transition"
               >
                 Join Code <KeyRound className="w-3.5 h-3.5" />
               </Link>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Role Emblem Showcase Strip */}
-        <div className="w-full pt-4 space-y-3">
-          <p className="text-[10px] uppercase tracking-[0.28em] text-[#A88B64] flex items-center justify-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-[#E0C097]" /> 39 UNIQUE ROLES ACROSS 3 TIERS — TAP ANY EMBLEM
-          </p>
-          <div className="flex flex-wrap justify-center gap-2.5">
+        {/* Role Emblem Showcase Strip — Swipeable Carousel on Mobile */}
+        <section className="w-full space-y-3">
+          <div className="flex items-center justify-between sm:justify-center gap-2 px-1">
+            <p className="text-[10px] uppercase tracking-[0.26em] text-[#A88B64] flex items-center gap-2">
+              <Sparkles className="w-3.5 h-3.5 text-[#E0C097]" /> 39 ROLES ACROSS 3 TIERS
+            </p>
+            <button
+              type="button"
+              onClick={() => setCodexTarget('browse')}
+              className="sm:hidden text-[11px] text-[#E0C097] underline underline-offset-4"
+            >
+              View All →
+            </button>
+          </div>
+          <div className="flex sm:flex-wrap sm:justify-center gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x">
             {(
               [
                 { id: 'godfather', emblem: 'signet', faction: 'syndicate', label: 'Godfather' },
@@ -153,18 +199,23 @@ export default function LandingPage() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setCodexRole(item.id)}
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#141210] border velvet-hairline hover:border-[#E0C097]/60 text-xs text-[#E0C097] transition"
+                onClick={() => setCodexTarget(item.id)}
+                className="snap-start shrink-0 inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#141210]/90 border velvet-hairline hover:border-[#E0C097]/65 hover:bg-[#1a1613] text-xs text-[#E0C097] active:scale-[0.97] transition"
               >
-                <RoleEmblem emblem={item.emblem} faction={item.faction} size={16} />
-                <span>{item.label}</span>
+                <RoleEmblem emblem={item.emblem} faction={item.faction} size={17} />
+                <span className="font-medium">{item.label}</span>
               </button>
             ))}
           </div>
-        </div>
+        </section>
+
+        {/* Member Account Panel (Optional Sign-In for Saved Rosters & Match History) */}
+        <section className="w-full max-w-2xl pt-1">
+          <HostAuthPanel />
+        </section>
       </main>
 
-      <footer className="max-w-5xl w-full mx-auto px-5 py-6 mt-4 border-t velvet-hairline flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#A88B64]">
+      <footer className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 mt-2 border-t velvet-hairline flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#A88B64] pb-safe">
         <span className="uppercase tracking-[0.2em]">THE VELVET SYNDICATE</span>
         <div className="flex items-center gap-5">
           <Link href="/privacy" className="hover:text-[#E0C097] transition">
@@ -177,9 +228,9 @@ export default function LandingPage() {
       </footer>
 
       <RoleCodexModal
-        roleId={codexRole}
-        onSelectRole={(id) => setCodexRole(id)}
-        onClose={() => setCodexRole(null)}
+        roleId={codexTarget}
+        onSelectRole={(id) => setCodexTarget(id)}
+        onClose={() => setCodexTarget(null)}
       />
       <IssueReporterModal
         open={issueOpen}

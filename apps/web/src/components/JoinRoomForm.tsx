@@ -1,10 +1,10 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { callRoomApi, loadGuestSession, saveGuestSession } from '@/lib/roomApi';
-import { RoleEmblem } from '@/components/RoleEmblem';
 import { ArrowRight, KeyRound } from 'lucide-react';
 
 export function JoinRoomForm({ initialCode = '' }: { initialCode?: string }) {
@@ -64,21 +64,29 @@ export function JoinRoomForm({ initialCode = '' }: { initialCode?: string }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10">
-      <div className="velvet-card w-full max-w-md rounded-2xl p-6 sm:p-8 space-y-6 border border-[#E0C097]/30">
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 mx-auto rounded-full bg-[#0E0D0B] border velvet-hairline flex items-center justify-center">
-            <RoleEmblem emblem="signet" faction="syndicate" size={24} />
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-8 pb-safe">
+      <div className="velvet-card-crimson w-full max-w-md rounded-2xl p-6 sm:p-8 space-y-6">
+        <div className="text-center space-y-3">
+          <div className="w-16 h-16 mx-auto rounded-2xl overflow-hidden border border-[#E0C097]/45 shadow-[0_12px_30px_rgba(0,0,0,0.65)]">
+            <Image
+              src="/logo.png"
+              alt="The Velvet Syndicate"
+              width={64}
+              height={64}
+              className="w-full h-full object-cover"
+            />
           </div>
-          <p className="text-[10px] uppercase tracking-[0.3em] text-[#A88B64]">
-            PRIVATE MEMBERS ONLY · ZERO SIGNUP
-          </p>
-          <h1 className="font-display text-2xl tracking-[0.16em] text-[#E0C097]">
-            ENTER THE LOUNGE
-          </h1>
-          <p className="font-serif-quote italic text-sm text-[#A88B64]">
-            “Your seat awaits. Keep your dossier veiled.”
-          </p>
+          <div className="space-y-1">
+            <p className="text-[10px] uppercase tracking-[0.3em] text-[#F09A9B]">
+              PRIVATE MEMBERS ONLY · ZERO SIGNUP
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl tracking-[0.16em] text-[#F2DAB5]">
+              ENTER THE LOUNGE
+            </h1>
+            <p className="font-serif-quote italic text-base text-[#A88B64]">
+              “Your seat awaits. Keep your dossier veiled.”
+            </p>
+          </div>
         </div>
 
         <form onSubmit={handleJoin} className="space-y-4">
@@ -93,7 +101,8 @@ export function JoinRoomForm({ initialCode = '' }: { initialCode?: string }) {
                 onChange={(e) => setRoomCode(e.target.value.toUpperCase().slice(0, 4))}
                 placeholder="VLVT"
                 maxLength={4}
-                className="w-full bg-[#0E0D0B] border velvet-hairline rounded-lg pl-10 pr-4 py-3 font-display text-lg tracking-[0.35em] uppercase text-[#E0C097] placeholder:text-[#A88B64]/35 focus:outline-none focus:border-[#E0C097]"
+                autoCapitalize="characters"
+                className="w-full bg-[#0b0a09] border velvet-hairline rounded-xl pl-10 pr-4 py-3.5 min-h-[50px] font-display text-xl tracking-[0.35em] uppercase text-[#F2DAB5] placeholder:text-[#A88B64]/35 focus:outline-none focus:border-[#E0C097]"
               />
             </div>
           </label>
@@ -106,12 +115,12 @@ export function JoinRoomForm({ initialCode = '' }: { initialCode?: string }) {
               value={nickname}
               onChange={(e) => setNickname(e.target.value.slice(0, 24))}
               placeholder="e.g. Aurelia"
-              className="w-full bg-[#0E0D0B] border velvet-hairline rounded-lg px-4 py-3 text-sm text-[#E0C097] placeholder:text-[#A88B64]/45 focus:outline-none focus:border-[#E0C097]"
+              className="w-full bg-[#0b0a09] border velvet-hairline rounded-xl px-4 py-3.5 min-h-[50px] text-base sm:text-sm text-[#F2DAB5] placeholder:text-[#A88B64]/45 focus:outline-none focus:border-[#E0C097]"
             />
           </label>
 
           {error && (
-            <p className="text-xs text-[#F09A9B] bg-[#8F2426]/20 border border-[#8F2426]/50 rounded-md px-3 py-2">
+            <p className="text-xs text-[#F09A9B] bg-[#8F2426]/20 border border-[#8F2426]/50 rounded-xl px-3.5 py-2.5">
               {error}
             </p>
           )}
@@ -119,18 +128,18 @@ export function JoinRoomForm({ initialCode = '' }: { initialCode?: string }) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 rounded-xl bg-[#8F2426] hover:bg-[#a42c2e] text-[#E0C097] font-display text-xs font-semibold tracking-[0.22em] uppercase flex items-center justify-center gap-2 disabled:opacity-50 transition"
+            className="w-full py-4 min-h-[52px] rounded-xl bg-gradient-to-r from-[#8F2426] to-[#a82b2e] hover:from-[#a42c2e] hover:to-[#bc3538] text-[#F2DAB5] font-display text-xs font-semibold tracking-[0.22em] uppercase flex items-center justify-center gap-2 shadow-[0_10px_28px_rgba(143,36,38,0.45)] disabled:opacity-50 active:scale-[0.98] transition"
           >
             {loading ? 'Verifying Invitation...' : 'Take Your Seat'}
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        <div className="pt-2 border-t velvet-hairline flex items-center justify-between text-xs text-[#A88B64]">
-          <Link href="/" className="hover:text-[#E0C097]">
+        <div className="pt-3 border-t velvet-hairline flex items-center justify-between text-xs text-[#A88B64]">
+          <Link href="/" className="hover:text-[#E0C097] py-1">
             ← Back Home
           </Link>
-          <Link href="/room/host" className="hover:text-[#E0C097]">
+          <Link href="/room/host" className="hover:text-[#E0C097] py-1">
             Hosting a table? →
           </Link>
         </div>

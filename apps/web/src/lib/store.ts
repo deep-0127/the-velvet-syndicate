@@ -54,7 +54,7 @@ export function normalizePlayerName(raw: string): string {
 interface VelvetStore {
   // Navigation & modals
   activeStep: WorkspaceStep;
-  codexRoleId: RoleId | null;
+  codexRoleId: RoleId | 'browse' | null;
   issueModalOpen: boolean;
   consoleErrors: string[];
 
@@ -78,7 +78,7 @@ interface VelvetStore {
 
   // Actions
   setActiveStep: (step: WorkspaceStep) => void;
-  openCodex: (roleId: RoleId | null) => void;
+  openCodex: (roleId: RoleId | 'browse' | null) => void;
   setIssueModalOpen: (open: boolean) => void;
   pushConsoleError: (msg: string) => void;
 

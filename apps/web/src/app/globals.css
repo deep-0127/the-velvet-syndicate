@@ -1,12 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --obsidian: #0e0d0b;
+  --obsidian: #0b0a09;
   --obsidian-elevated: #141210;
-  --obsidian-card: #191613;
+  --obsidian-card: #1a1613;
   --champagne: #e0c097;
+  --champagne-bright: #f2dab5;
   --bronze: #a88b64;
   --crimson: #8f2426;
+  --crimson-bright: #b83235;
   --sapphire: #3d6085;
   --emerald: #2d6a4f;
   --font-cinzel: 'Cinzel', 'Didot', 'Bodoni MT', Georgia, serif;
@@ -21,7 +23,9 @@
     color: var(--champagne);
     font-family: var(--font-inter);
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
     color-scheme: dark;
+    overflow-x: hidden;
   }
 }
 
@@ -37,20 +41,90 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle Private Members' Club grain & hairline glow */
+/* Atmospheric Private Members' Club Noir Surface */
 .velvet-surface {
-  background: radial-gradient(circle at top, rgba(224, 192, 151, 0.045), transparent 55%),
-    linear-gradient(180deg, #141210 0%, #0e0d0b 100%);
+  background-color: #0b0a09;
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -8%, rgba(143, 36, 38, 0.22), transparent 62%),
+    radial-gradient(ellipse 65% 40% at 50% 0%, rgba(224, 192, 151, 0.08), transparent 55%),
+    radial-gradient(circle at 10% 90%, rgba(143, 36, 38, 0.1), transparent 45%),
+    linear-gradient(180deg, #13100e 0%, #0b0a09 48%, #090807 100%);
+  background-attachment: fixed;
 }
 
+/* Tactile Noir Cards with Specular Gold Top Edge */
 .velvet-card {
-  background-color: rgba(20, 18, 16, 0.92);
+  background: linear-gradient(180deg, rgba(26, 22, 19, 0.94) 0%, rgba(17, 14, 12, 0.96) 100%);
   border: 1px solid rgba(168, 139, 100, 0.24);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 192, 151, 0.12),
+    0 14px 36px rgba(0, 0, 0, 0.56);
+}
+
+.velvet-card-crimson {
+  background:
+    radial-gradient(circle at top right, rgba(143, 36, 38, 0.22), transparent 60%),
+    linear-gradient(180deg, rgba(28, 18, 17, 0.96) 0%, rgba(16, 12, 11, 0.98) 100%);
+  border: 1px solid rgba(184, 50, 53, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(240, 154, 155, 0.16),
+    0 16px 40px rgba(0, 0, 0, 0.62);
+}
+
+.velvet-card-gold {
+  background:
+    radial-gradient(circle at top right, rgba(224, 192, 151, 0.14), transparent 60%),
+    linear-gradient(180deg, rgba(28, 24, 19, 0.96) 0%, rgba(17, 14, 12, 0.98) 100%);
+  border: 1px solid rgba(224, 192, 151, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(242, 218, 181, 0.18),
+    0 16px 40px rgba(0, 0, 0, 0.62);
 }
 
 .velvet-hairline {
   border-color: rgba(168, 139, 100, 0.22);
+}
+
+/* Tactile Press & Ambient Animations */
+@keyframes sealPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(143, 36, 38, 0.55), 0 0 28px rgba(224, 192, 151, 0.14);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(143, 36, 38, 0), 0 0 40px rgba(224, 192, 151, 0.26);
+  }
+}
+
+@keyframes revealPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-seal-pulse {
+  animation: sealPulse 2.6s ease-in-out infinite;
+}
+
+.animate-reveal-pop {
+  animation: revealPop 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Mobile Safe-Area Utilities */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Custom sleek scrollbar */
@@ -59,7 +133,7 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0e0d0b;
+  background: #0b0a09;
 }
 ::-webkit-scrollbar-thumb {
   background: rgba(168, 139, 100, 0.35);

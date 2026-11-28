@@ -1,12 +1,14 @@
 'use client';
 
 import { getRoleDef, ROLE_LIST, type Faction, type RoleId } from '@velvet/engine';
-import { ChevronDown, HelpCircle, Menu, Search, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, HelpCircle, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { RoleEmblem } from './RoleEmblem';
 
+export type CodexTarget = RoleId | 'browse' | null;
+
 interface RoleCodexModalProps {
-  roleId: RoleId | null;
+  roleId: CodexTarget;
   onSelectRole: (id: RoleId) => void;
   onClose: () => void;
 }
@@ -17,10 +19,10 @@ const FACTION_BADGE: Record<Faction, string> = {
   neutral: 'border-[#A88B64] bg-[#A88B64]/20 text-[#E0C097]',
 };
 
-const FACTION_GROUPS: Array<{ id: Faction; label: string; headerCls: string }> = [
-  { id: 'town', label: 'Town', headerCls: 'text-[#9CC2E8]' },
-  { id: 'syndicate', label: 'The Velvet Syndicate', headerCls: 'text-[#F09A9B]' },
-  { id: 'neutral', label: 'Neutral', headerCls: 'text-[#E0C097]' },
+const FACTION_GROUPS: Array<{ id: Faction; label: string; headerCls: string; dotCls: string }> = [
+  { id: 'syndicate', label: 'The Velvet Syndicate', headerCls: 'text-[#F09A9B]', dotCls: 'bg-[#8F2426]' },
+  { id: 'town', label: 'Town', headerCls: 'text-[#9CC2E8]', dotCls: 'bg-[#3D6085]' },
+  { id: 'neutral', label: 'Neutral Wildcards', headerCls: 'text-[#E0C097]', dotCls: 'bg-[#A88B64]' },
 ];
 
 const FACTION_EXPLAIN: Record<Faction, { title: string; body: string }> = {
@@ -70,22 +72,30 @@ type ActiveTermKey = 'faction' | 'tier' | 'defense' | null;
 
 export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModalProps) {
   const [query, setQuery] = useState('');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileView, setMobileView] = useState<'list' | 'detail'>(
+    roleId === 'browse' ? 'list' : 'detail'
+  );
   const [openFactions, setOpenFactions] = useState<Record<Faction, boolean>>({
-    town: true,
     syndicate: true,
+    town: true,
     neutral: true,
   });
   const [activeTerm, setActiveTerm] = useState<ActiveTermKey>(null);
 
-  // Reset open explainer when switching roles
+  // Sync mobile screen state whenever modal opens or roleId changes
   useEffect(() => {
     setActiveTerm(null);
+    if (roleId === 'browse') {
+      setMobileView('list');
+    } else if (roleId) {
+      setMobileView('detail');
+    }
   }, [roleId]);
 
   if (!roleId) return null;
 
-  const def = getRoleDef(roleId);
+  const activeRoleId: RoleId = roleId === 'browse' ? 'godfather' : roleId;
+  const def = getRoleDef(activeRoleId);
   const q = query.trim().toLowerCase();
   const filtered = ROLE_LIST.filter(
     (r) =>
@@ -112,68 +122,86 @@ export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModal
       : null;
 
   const roleListContent = (
-    <div className="flex flex-col h-full min-h-0 overflow-hidden">
-      <div className="p-3 border-b velvet-hairline shrink-0 space-y-1.5">
+    <div className="flex flex-col h-full min-h-0 overflow-hidden bg-[#100e0c]">
+      <div className="p-3 sm:p-3.5 border-b velvet-hairline shrink-0 space-y-2">
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-[#A88B64] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#A88B64] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Search all ${ROLE_LIST.length} roles...`}
-            className="w-full bg-[#0E0D0B] border velvet-hairline rounded-md pl-8 pr-3 py-1.5 text-xs text-[#E0C097] placeholder:text-[#A88B64]/60 focus:outline-none focus:border-[#E0C097]"
+            className="w-full bg-[#0b0a09] border velvet-hairline rounded-xl pl-10 pr-3.5 py-2.5 text-sm md:text-xs text-[#E0C097] placeholder:text-[#A88B64]/55 focus:outline-none focus:border-[#E0C097]"
           />
         </div>
-        <p className="text-[10px] text-[#A88B64] tabular-nums">
-          Showing {filtered.length} of {ROLE_LIST.length} roles · Tap a faction to collapse
+        <p className="text-[10px] text-[#A88B64] tabular-nums px-0.5">
+          Showing {filtered.length} of {ROLE_LIST.length} roles · Tap any role to inspect
         </p>
       </div>
-      <div className="overflow-y-auto p-2 space-y-2 flex-1 min-h-0">
+
+      <div className="overflow-y-auto p-2.5 space-y-3 flex-1 min-h-0 pb-safe">
         {grouped.map((group) => {
-          // When searching, always expand matching groups so results are never hidden
           const isOpen = q.length > 0 || openFactions[group.id];
           return (
-            <div key={group.id} className="space-y-1">
+            <div key={group.id} className="space-y-1.5">
               <button
                 type="button"
                 onClick={() => toggleFaction(group.id)}
-                className="w-full px-2 py-1.5 rounded-md hover:bg-white/5 flex items-center justify-between border-b velvet-hairline/60 transition text-left"
+                className="w-full px-2.5 py-2 rounded-lg hover:bg-white/5 flex items-center justify-between border-b velvet-hairline/60 transition text-left"
               >
-                <span
-                  className={`text-[10px] font-semibold uppercase tracking-[0.22em] ${group.headerCls}`}
-                >
-                  {group.label}
+                <span className="inline-flex items-center gap-2">
+                  <span className={`w-2 h-2 rounded-full ${group.dotCls}`} />
+                  <span
+                    className={`text-[11px] md:text-[10px] font-semibold uppercase tracking-[0.2em] ${group.headerCls}`}
+                  >
+                    {group.label}
+                  </span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[10px] text-[#A88B64] tabular-nums">
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-[#A88B64] tabular-nums">
                   <span>{group.roles.length}</span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform ${
-                      isOpen ? 'rotate-180' : ''
-                    }`}
+                    className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
                   />
                 </span>
               </button>
-              {isOpen &&
-                group.roles.map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectRole(r.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-left text-xs transition ${
-                      r.id === roleId
-                        ? 'bg-[#E0C097]/15 border border-[#E0C097]/40 text-[#E0C097]'
-                        : 'hover:bg-white/5 text-[#A88B64]'
-                    }`}
-                  >
-                    <RoleEmblem emblem={r.emblem} faction={r.faction} size={16} />
-                    <span className="flex-1 truncate font-medium">{r.name}</span>
-                    <span className="text-[10px] uppercase tracking-wider opacity-75">
-                      T{r.tier}
-                    </span>
-                  </button>
-                ))}
+
+              {isOpen && (
+                <div className="space-y-1">
+                  {group.roles.map((r) => {
+                    const isSelected = roleId !== 'browse' && r.id === activeRoleId;
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => {
+                          onSelectRole(r.id);
+                          setMobileView('detail');
+                        }}
+                        className={`w-full flex items-center gap-3 px-3 py-2.5 md:py-2 rounded-xl text-left transition active:scale-[0.99] ${
+                          isSelected
+                            ? 'bg-[#E0C097]/15 border border-[#E0C097]/45 text-[#F2DAB5]'
+                            : 'border border-transparent hover:bg-white/5 text-[#E0C097]/85'
+                        }`}
+                      >
+                        <div className="p-2 md:p-1.5 rounded-lg bg-[#0b0a09] border velvet-hairline shrink-0">
+                          <RoleEmblem emblem={r.emblem} faction={r.faction} size={18} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm md:text-xs font-medium truncate leading-snug">
+                            {r.name}
+                          </p>
+                          <p className="md:hidden text-[11px] text-[#A88B64] truncate mt-0.5">
+                            {r.tagline}
+                          </p>
+                        </div>
+                        <span className="text-[10px] uppercase tracking-wider text-[#A88B64] shrink-0">
+                          T{r.tier}
+                        </span>
+                        <ChevronRight className="w-4 h-4 text-[#A88B64]/60 md:hidden shrink-0" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           );
         })}
@@ -181,173 +209,164 @@ export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModal
     </div>
   );
 
+  const detailContent = (
+    <div className="flex-1 p-4 sm:p-6 overflow-y-auto min-h-0 space-y-5 pb-safe animate-reveal-pop">
+      <div className="flex items-start gap-3.5 sm:gap-4">
+        <div className="p-3.5 rounded-2xl bg-[#0b0a09] border border-[#E0C097]/30 shrink-0 shadow-inner">
+          <RoleEmblem emblem={def.emblem} faction={def.faction} size={38} />
+        </div>
+        <div className="space-y-1.5 min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-display text-2xl sm:text-3xl tracking-wider text-[#F2DAB5]">
+              {def.name}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setActiveTerm((t) => (t === 'faction' ? null : 'faction'))}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] uppercase tracking-widest rounded-lg border transition hover:brightness-125 ${FACTION_BADGE[def.faction]}`}
+              title="Tap to explain faction"
+            >
+              {def.faction}
+              <HelpCircle className="w-3 h-3 opacity-75" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTerm((t) => (t === 'tier' ? null : 'tier'))}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] uppercase tracking-widest rounded-lg border transition ${
+                activeTerm === 'tier'
+                  ? 'border-[#E0C097] bg-[#E0C097]/15 text-[#E0C097]'
+                  : 'velvet-hairline text-[#A88B64] hover:text-[#E0C097]'
+              }`}
+              title="Tap to explain Tier"
+            >
+              Tier {def.tier}
+              <HelpCircle className="w-3 h-3 opacity-75" />
+            </button>
+            {def.passiveDefense > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTerm((t) => (t === 'defense' ? null : 'defense'))}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] uppercase tracking-widest rounded-lg border transition ${
+                  activeTerm === 'defense'
+                    ? 'border-[#86D3AE] bg-[#2D6A4F]/35 text-[#E0C097]'
+                    : 'border-[#2D6A4F] bg-[#2D6A4F]/20 text-[#86D3AE] hover:brightness-125'
+                }`}
+                title="Tap to explain Passive Defense"
+              >
+                Tier {def.passiveDefense} Defense
+                <HelpCircle className="w-3 h-3 opacity-75" />
+              </button>
+            )}
+          </div>
+          <p className="font-serif-quote italic text-base sm:text-lg text-[#A88B64]">
+            “{def.tagline}”
+          </p>
+        </div>
+      </div>
+
+      {/* Tappable Term Explanation Card */}
+      {activeExplanation && (
+        <div className="p-3.5 rounded-xl bg-[#E0C097]/10 border border-[#E0C097]/40 text-xs space-y-1 animate-reveal-pop">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-semibold text-[#F2DAB5]">{activeExplanation.title}</p>
+            <button
+              type="button"
+              onClick={() => setActiveTerm(null)}
+              className="text-[11px] text-[#A88B64] hover:text-[#E0C097]"
+            >
+              Dismiss
+            </button>
+          </div>
+          <p className="text-[#E0C097]/90 leading-relaxed">{activeExplanation.body}</p>
+        </div>
+      )}
+
+      <div className="p-4 rounded-xl bg-[#0b0a09] border velvet-hairline space-y-1.5">
+        <p className="text-[10px] uppercase tracking-[0.22em] text-[#A88B64]">Ability</p>
+        <p className="text-sm text-[#F2DAB5]/95 leading-relaxed">{def.ability}</p>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-[10px] uppercase tracking-[0.22em] text-[#A88B64]">
+          Edge Cases &amp; Priority Rules
+        </p>
+        <ul className="space-y-2 text-sm text-[#E0C097]/90">
+          {def.edgeCases.map((ec, i) => (
+            <li key={i} className="flex items-start gap-2.5">
+              <span className="text-[#A88B64] mt-1">•</span>
+              <span className="leading-relaxed">{ec}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="p-4 rounded-xl bg-[#8F2426]/12 border border-[#8F2426]/40 space-y-1.5">
+          <p className="text-[10px] uppercase tracking-[0.2em] text-[#F09A9B]">How to Bluff</p>
+          <p className="text-xs sm:text-sm text-[#E0C097]/90 leading-relaxed">{def.howToBluff}</p>
+        </div>
+        <div className="p-4 rounded-xl bg-[#3D6085]/12 border border-[#3D6085]/40 space-y-1.5">
+          <p className="text-[10px] uppercase tracking-[0.2em] text-[#9CC2E8]">How to Counter</p>
+          <p className="text-xs sm:text-sm text-[#E0C097]/90 leading-relaxed">{def.howToCounter}</p>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-6"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-md sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Role Codex"
     >
-      <div className="velvet-card w-full max-w-4xl h-[90vh] sm:h-[86vh] rounded-xl overflow-hidden flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b velvet-hairline bg-[#141210] shrink-0">
-          <div>
-            <p className="text-[10px] tracking-[0.26em] uppercase text-[#A88B64]">
-              THE VELVET SYNDICATE · ROLE CODEX ({ROLE_LIST.length} ROLES)
-            </p>
-            <h2 className="font-display text-base sm:text-xl tracking-wider text-[#E0C097]">
-              MEMBER DOSSIER
-            </h2>
+      <div className="velvet-card w-full max-w-5xl h-[94dvh] sm:h-[86vh] rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col">
+        {/* Sticky Top Header — Shows Back to Roles Arrow on Mobile Detail View */}
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b velvet-hairline bg-[#141210] shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {mobileView === 'detail' && (
+              <button
+                type="button"
+                onClick={() => setMobileView('list')}
+                className="md:hidden inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-[#0b0a09] border border-[#E0C097]/35 text-xs font-medium text-[#F2DAB5] active:scale-[0.97] transition shrink-0"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Roles</span>
+              </button>
+            )}
+            <div className="min-w-0">
+              <p className="text-[9px] sm:text-[10px] tracking-[0.24em] uppercase text-[#A88B64] truncate">
+                ROLE CODEX · {ROLE_LIST.length} ROLES
+              </p>
+              <h2 className="font-display text-sm sm:text-lg tracking-wider text-[#F2DAB5] truncate">
+                {mobileView === 'list' ? 'ALL ROLES' : def.name.toUpperCase()}
+              </h2>
+            </div>
           </div>
+
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg border velvet-hairline text-[#A88B64] hover:text-[#E0C097] hover:bg-white/5 transition"
+            className="p-2 min-w-[38px] min-h-[38px] rounded-xl border velvet-hairline text-[#A88B64] hover:text-[#E0C097] hover:bg-white/5 flex items-center justify-center transition shrink-0"
             aria-label="Close Role Codex"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Mobile Collapsible Role Sidebar Toggle */}
-        <div className="md:hidden border-b velvet-hairline bg-[#0E0D0B] px-4 py-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            className="w-full flex items-center justify-between gap-2 text-xs text-[#E0C097]"
-          >
-            <span className="inline-flex items-center gap-2 font-medium">
-              <Menu className="w-4 h-4 text-[#A88B64]" />
-              {mobileMenuOpen ? 'Hide Role Directory' : `Browse Roles by Faction (${def.name})`}
-            </span>
-            <ChevronDown
-              className={`w-4 h-4 text-[#A88B64] transition-transform ${
-                mobileMenuOpen ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="relative flex-1 min-h-0 flex md:grid md:grid-cols-12 overflow-hidden">
-          {/* Desktop Permanent Faction-Grouped Sidebar */}
-          <div className="hidden md:flex md:col-span-4 border-r velvet-hairline flex-col min-h-0 overflow-hidden">
+        {/* Desktop Split Layout */}
+        <div className="hidden md:grid md:grid-cols-12 flex-1 min-h-0 overflow-hidden">
+          <div className="md:col-span-4 border-r velvet-hairline flex flex-col min-h-0 overflow-hidden">
             {roleListContent}
           </div>
-
-          {/* Mobile Collapsible Drawer Overlay */}
-          {mobileMenuOpen && (
-            <div className="md:hidden absolute inset-0 z-20 bg-[#141210] flex flex-col min-h-0 overflow-hidden">
-              {roleListContent}
-            </div>
-          )}
-
-          {/* Right detail dossier */}
-          <div className="flex-1 md:col-span-8 p-4 sm:p-6 overflow-y-auto min-h-0 space-y-5">
-            <div className="flex items-start gap-3.5 sm:gap-4">
-              <div className="p-3 rounded-xl bg-[#0E0D0B] border velvet-hairline shrink-0">
-                <RoleEmblem emblem={def.emblem} faction={def.faction} size={36} />
-              </div>
-              <div className="space-y-1.5 min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-display text-xl sm:text-2xl tracking-wider text-[#E0C097]">
-                    {def.name}
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTerm((t) => (t === 'faction' ? null : 'faction'))}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] uppercase tracking-widest rounded border transition hover:brightness-125 ${FACTION_BADGE[def.faction]}`}
-                    title="Tap to explain faction"
-                  >
-                    {def.faction}
-                    <HelpCircle className="w-2.5 h-2.5 opacity-75" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTerm((t) => (t === 'tier' ? null : 'tier'))}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] uppercase tracking-widest rounded border transition ${
-                      activeTerm === 'tier'
-                        ? 'border-[#E0C097] bg-[#E0C097]/15 text-[#E0C097]'
-                        : 'velvet-hairline text-[#A88B64] hover:text-[#E0C097]'
-                    }`}
-                    title="Tap to explain Tier"
-                  >
-                    Tier {def.tier}
-                    <HelpCircle className="w-2.5 h-2.5 opacity-75" />
-                  </button>
-                  {def.passiveDefense > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveTerm((t) => (t === 'defense' ? null : 'defense'))}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] uppercase tracking-widest rounded border transition ${
-                        activeTerm === 'defense'
-                          ? 'border-[#86D3AE] bg-[#2D6A4F]/35 text-[#E0C097]'
-                          : 'border-[#2D6A4F] bg-[#2D6A4F]/20 text-[#86D3AE] hover:brightness-125'
-                      }`}
-                      title="Tap to explain Passive Defense"
-                    >
-                      Tier {def.passiveDefense} Passive Defense
-                      <HelpCircle className="w-2.5 h-2.5 opacity-75" />
-                    </button>
-                  )}
-                </div>
-                <p className="font-serif-quote italic text-base text-[#A88B64]">
-                  “{def.tagline}”
-                </p>
-              </div>
-            </div>
-
-            {/* Tappable Term Explanation Card */}
-            {activeExplanation && (
-              <div className="p-3.5 rounded-lg bg-[#E0C097]/10 border border-[#E0C097]/40 text-xs space-y-1 animate-in fade-in duration-150">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-semibold text-[#E0C097]">{activeExplanation.title}</p>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTerm(null)}
-                    className="text-[10px] text-[#A88B64] hover:text-[#E0C097]"
-                  >
-                    Dismiss
-                  </button>
-                </div>
-                <p className="text-[#E0C097]/90 leading-relaxed">{activeExplanation.body}</p>
-              </div>
-            )}
-
-            <div className="p-4 rounded-lg bg-[#0E0D0B] border velvet-hairline space-y-1">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-[#A88B64]">Ability</p>
-              <p className="text-sm text-[#E0C097]/95 leading-relaxed">{def.ability}</p>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-[#A88B64]">
-                Edge Cases & Priority Rules
-              </p>
-              <ul className="space-y-1.5 text-sm text-[#E0C097]/90">
-                {def.edgeCases.map((ec, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <span className="text-[#A88B64] mt-1">•</span>
-                    <span>{ec}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-lg bg-[#8F2426]/10 border border-[#8F2426]/35 space-y-1">
-                <p className="text-[10px] uppercase tracking-[0.2em] text-[#F09A9B]">
-                  How to Bluff
-                </p>
-                <p className="text-xs text-[#E0C097]/90 leading-relaxed">{def.howToBluff}</p>
-              </div>
-              <div className="p-3.5 rounded-lg bg-[#3D6085]/10 border border-[#3D6085]/35 space-y-1">
-                <p className="text-[10px] uppercase tracking-[0.2em] text-[#9CC2E8]">
-                  How to Counter
-                </p>
-                <p className="text-xs text-[#E0C097]/90 leading-relaxed">{def.howToCounter}</p>
-              </div>
-            </div>
+          <div className="md:col-span-8 flex flex-col min-h-0 overflow-hidden">
+            {detailContent}
           </div>
+        </div>
+
+        {/* Mobile Native Stack Layout: List First, Tap Role -> Detail with Top Back Arrow */}
+        <div className="md:hidden flex-1 min-h-0 flex flex-col overflow-hidden">
+          {mobileView === 'list' ? roleListContent : detailContent}
         </div>
       </div>
     </div>

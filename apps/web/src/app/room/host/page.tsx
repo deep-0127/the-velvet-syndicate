@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -28,8 +29,10 @@ import {
   type HostSession,
 } from '@/lib/roomApi';
 import { RoleEmblem } from '@/components/RoleEmblem';
+import { RoleCodexModal, type CodexTarget } from '@/components/RoleCodexModal';
 import { IssueReporterModal } from '@/components/IssueReporterModal';
 import {
+  BookOpen,
   Bot,
   Check,
   Clock,
@@ -38,7 +41,6 @@ import {
   Play,
   Plus,
   RefreshCw,
-  ShieldCheck,
   Trash2,
   UserX,
   VolumeX,
@@ -169,6 +171,7 @@ export default function HostCommandDeckPage() {
   const [copied, setCopied] = useState(false);
   const [handoffCopied, setHandoffCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [codexTarget, setCodexTarget] = useState<CodexTarget>(null);
   const [issueOpen, setIssueOpen] = useState(false);
 
   // Simulated bot guests for realistic IRL testing alongside your real phone
@@ -580,23 +583,28 @@ export default function HostCommandDeckPage() {
   const activeBotsCount = (data?.players ?? []).filter((p) => botIds.has(p.id)).length;
 
   return (
-    <div className="min-h-screen pb-14">
-      <header className="sticky top-0 z-30 bg-[#0E0D0B]/90 backdrop-blur-md border-b velvet-hairline">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-          <Link href="/" className="flex flex-col">
-            <span className="text-[9px] uppercase tracking-[0.28em] text-[#A88B64]">
-              MODE B · MULTI-DEVICE LIVE ROOM
-            </span>
-            <span className="font-display text-sm sm:text-base tracking-[0.18em] text-[#E0C097]">
-              HOST COMMAND DECK
-            </span>
+    <div className="min-h-screen pb-14 pb-safe">
+      <header className="sticky top-0 z-30 bg-[#0b0a09]/90 backdrop-blur-md border-b velvet-hairline">
+        <div className="max-w-6xl mx-auto px-4 h-14 sm:h-16 flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg overflow-hidden border border-[#E0C097]/35 shrink-0">
+              <Image src="/logo.png" alt="The Velvet Syndicate" width={32} height={32} className="w-full h-full object-cover" />
+            </div>
+            <div className="min-w-0">
+              <span className="hidden sm:block text-[9px] uppercase tracking-[0.28em] text-[#A88B64]">
+                MODE B · MULTI-DEVICE LIVE ROOM
+              </span>
+              <span className="font-display text-xs sm:text-base tracking-[0.16em] text-[#F2DAB5] truncate block">
+                HOST COMMAND DECK
+              </span>
+            </div>
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {session && (
               <button
                 type="button"
                 onClick={refreshHostView}
-                className="p-2 rounded-lg border velvet-hairline text-[#A88B64] hover:text-[#E0C097]"
+                className="p-2 min-w-[38px] min-h-[38px] rounded-xl border velvet-hairline text-[#A88B64] hover:text-[#E0C097] flex items-center justify-center"
                 aria-label="Refresh room"
               >
                 <RefreshCw className="w-4 h-4" />
@@ -604,8 +612,16 @@ export default function HostCommandDeckPage() {
             )}
             <button
               type="button"
+              onClick={() => setCodexTarget('browse')}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[38px] rounded-xl border border-[#E0C097]/30 bg-[#141210]/80 text-xs text-[#E0C097] hover:border-[#E0C097]/70"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Codex</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setIssueOpen(true)}
-              className="p-2 rounded-lg border velvet-hairline text-[#A88B64] hover:text-[#E0C097]"
+              className="p-2 min-w-[38px] min-h-[38px] rounded-xl border velvet-hairline text-[#A88B64] hover:text-[#E0C097] flex items-center justify-center"
               aria-label="Report an Issue"
             >
               <Flag className="w-4 h-4" />
@@ -614,20 +630,22 @@ export default function HostCommandDeckPage() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+      <main className="max-w-6xl mx-auto px-4 py-6 sm:py-8 space-y-6">
         {!session ? (
-          <div className="velvet-card max-w-xl mx-auto rounded-2xl p-8 text-center space-y-5">
-            <ShieldCheck className="w-10 h-10 text-[#E0C097] mx-auto" />
+          <div className="velvet-card-crimson max-w-xl mx-auto rounded-2xl p-6 sm:p-8 text-center space-y-5">
+            <div className="w-16 h-16 mx-auto rounded-2xl overflow-hidden border border-[#E0C097]/45 shadow-[0_12px_30px_rgba(0,0,0,0.65)]">
+              <Image src="/logo.png" alt="The Velvet Syndicate" width={64} height={64} className="w-full h-full object-cover" />
+            </div>
             <div className="space-y-1.5">
-              <p className="text-[10px] uppercase tracking-[0.28em] text-[#A88B64]">
+              <p className="text-[10px] uppercase tracking-[0.28em] text-[#F09A9B]">
                 MULTI-DEVICE LIVE ROOM
               </p>
-              <h1 className="font-display text-2xl sm:text-3xl tracking-wider text-[#E0C097]">
+              <h1 className="font-display text-2xl sm:text-3xl tracking-wider text-[#F2DAB5]">
                 OPEN A LIVE ROOM
               </h1>
-              <p className="text-xs text-[#A88B64] max-w-md mx-auto">
+              <p className="text-xs sm:text-sm text-[#E0C097]/75 max-w-md mx-auto leading-relaxed">
                 Generate a 4-letter invite code and QR badge. Guests join on their own phones
-                with no signup—and you can hand off hosting to anyone else if you want to play.
+                with zero signup—and you can hand off hosting to anyone else if you want to play.
               </p>
             </div>
             {error && <p className="text-xs text-[#F09A9B]">{error}</p>}
@@ -635,7 +653,7 @@ export default function HostCommandDeckPage() {
               type="button"
               disabled={creating}
               onClick={handleCreateRoom}
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#8F2426] hover:bg-[#a42c2e] text-[#E0C097] font-display text-xs font-semibold tracking-[0.2em] uppercase disabled:opacity-50"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 min-h-[50px] rounded-xl bg-gradient-to-r from-[#8F2426] to-[#a82b2e] hover:from-[#a42c2e] hover:to-[#bc3538] text-[#F2DAB5] font-display text-xs font-semibold tracking-[0.2em] uppercase shadow-[0_10px_28px_rgba(143,36,38,0.45)] disabled:opacity-50 active:scale-[0.98] transition"
             >
               <Plus className="w-4 h-4" />
               {creating ? 'Opening Room...' : 'Create Live Room'}
@@ -1071,6 +1089,11 @@ export default function HostCommandDeckPage() {
         )}
       </main>
 
+      <RoleCodexModal
+        roleId={codexTarget}
+        onSelectRole={(id) => setCodexTarget(id)}
+        onClose={() => setCodexTarget(null)}
+      />
       <IssueReporterModal
         open={issueOpen}
         onClose={() => setIssueOpen(false)}
