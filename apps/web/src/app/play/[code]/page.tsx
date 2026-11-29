@@ -24,6 +24,8 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  ChevronDown,
+  EyeOff,
   Fingerprint,
   Flag,
   Flame,
@@ -98,13 +100,14 @@ export default function PlayerLiveHudPage({
   const roomCode = code.toUpperCase();
   const { showToast } = useUndoToast();
 
-  // Stale-while-revalidate: hydrate immediately from sessionStorage if available
-  const [view, setView] = useState<AuthorizedPlayerView | null>(() =>
-    loadCachedPlayerView(roomCode)
-  );
+  // Start null for SSR hydration safety, hydrate SWR cache immediately in useEffect
+  const [view, setView] = useState<AuthorizedPlayerView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [codexTarget, setCodexTarget] = useState<CodexTarget>(null);
   const [issueOpen, setIssueOpen] = useState(false);
+  const [stealthDim, setStealthDim] = useState(false);
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const [rosterOpen, setRosterOpen] = useState(false);
 
   // Hold-to-Peek state
   const [holdPct, setHoldPct] = useState(0);
@@ -139,7 +142,10 @@ export default function PlayerLiveHudPage({
     }
   }, [roomCode]);
 
+  // Hydrate cached SWR view on client mount, then subscribe + refresh
   useEffect(() => {
+    const cached = loadCachedPlayerView(roomCode);
+    if (cached) setView(cached);
     refreshView();
     const unsub = subscribeToRoomPings(roomCode, refreshView);
     const interval = setInterval(refreshView, 4500);
@@ -149,7 +155,6 @@ export default function PlayerLiveHudPage({
     };
   }, [roomCode, refreshView]);
 
-  // Reset lock flags when round or phase changes
   useEffect(() => {
     setActionLocked(false);
     setVoteLocked(null);
@@ -160,7 +165,7 @@ export default function PlayerLiveHudPage({
     startRef.current = performance.now();
     const tick = (now: number) => {
       if (startRef.current === null) return;
-      const pct = Math.min(100, ((now - startRef.current) / 550) * 100);
+      const pct = Math.min(100, ((now - startRef.current) / 500) * 100);
       setHoldPct(pct);
       if (pct >= 100) {
         setPeeking(true);
@@ -189,14 +194,12 @@ export default function PlayerLiveHudPage({
 
     const prevLocked = actionLocked;
     const prevTarget = targetId;
-    // Optimistic update: reflect locked state before server replies
     setActionLocked(true);
     const targetName = view.seats.find((s) => s.id === targetId)?.nickname;
     showToast({
       id: 'night-action-lock',
       tone: 'emerald',
-      message: targetName ? `Night move locked on ${targetName}` : 'Night action locked in',
-      detail: 'You can switch targets before the Host resolves the night.',
+      message: targetName ? `Locked on ${targetName}` : 'Night action locked in',
       undoLabel: 'Change',
       onUndo: () => {
         setActionLocked(false);
@@ -229,13 +232,12 @@ export default function PlayerLiveHudPage({
       const session = loadGuestSession(roomCode);
       if (!session || !nomineeId || !view) return;
       const prevVote = voteLocked;
-      // Optimistic update
       setVoteLocked(choice);
       const nomineeName = view.seats.find((s) => s.id === nomineeId)?.nickname ?? 'Guest';
       showToast({
         id: 'day-vote-lock',
         tone: choice === 'guilty' ? 'crimson' : choice === 'innocent' ? 'emerald' : 'gold',
-        message: `Ballot cast: ${choice.toUpperCase()} on ${nomineeName}`,
+        message: `${choice.toUpperCase()} on ${nomineeName}`,
         undoLabel: 'Undo',
         onUndo: () => setVoteLocked(prevVote),
       });
@@ -261,7 +263,6 @@ export default function PlayerLiveHudPage({
     [roomCode, nomineeId, view, voteLocked, showToast]
   );
 
-  // Desktop keyboard shortcuts (G = Guilty, I = Innocent, A = Abstain) when a nominee is selected
   useEffect(() => {
     if (!view || !nomineeId) return;
     if (view.room.phase !== 'day_voting' && view.room.phase !== 'day_discussion') return;
@@ -281,12 +282,12 @@ export default function PlayerLiveHudPage({
     return (
       <div className="min-h-screen flex items-center justify-center p-4 pt-safe pb-safe">
         <div className="velvet-card-crimson max-w-md w-full rounded-2xl p-6 text-center space-y-4">
-          <h1 className="font-display text-xl text-[#F2DAB5]">SESSION EXPIRED OR MISSING</h1>
-          <p className="text-xs text-[#A88B64]">{error}</p>
+          <h1 className="font-display text-2xl text-[#EAE0E0]">Session Expired</h1>
+          <p className="text-xs text-[#DEBFBD]">{error}</p>
           <Link
             href={`/join/${roomCode}`}
             prefetch
-            className="inline-flex items-center justify-center px-5 py-3 min-h-[48px] rounded-xl bg-[#8F2426] text-[#F2DAB5] text-xs font-semibold uppercase tracking-widest"
+            className="inline-flex items-center justify-center px-5 py-3 min-h-[48px] rounded-xl bg-[#7E191B] text-[#FFDDB3] text-xs font-semibold uppercase tracking-widest"
           >
             Rejoin Room {roomCode}
           </Link>
@@ -318,12 +319,16 @@ export default function PlayerLiveHudPage({
     : '';
 
   return (
-    <div className={`min-h-screen pb-14 pb-safe transition-colors duration-700 ${phaseAmbientClass}`}>
-      {/* Sticky Atmospheric Phase Header */}
-      <header className="sticky top-0 z-30 bg-[#0b0a09]/90 backdrop-blur-md border-b velvet-hairline pt-safe">
-        <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+    <div
+      className={`min-h-screen pb-14 pb-safe transition-all duration-500 ${phaseAmbientClass} ${
+        stealthDim ? 'brightness-[0.38]' : ''
+      }`}
+    >
+      {/* Ultra-Clean Top Bar */}
+      <header className="sticky top-0 z-30 bg-[#110D0D]/90 backdrop-blur-xl pt-safe shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
+        <div className="max-w-xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg overflow-hidden border border-[#E0C097]/35 shrink-0">
+            <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 ring-1 ring-[#E8C08C]/40">
               <Image
                 src="/logo.png"
                 alt="TVS"
@@ -335,10 +340,10 @@ export default function PlayerLiveHudPage({
               />
             </div>
             <div className="min-w-0">
-              <p className="text-[9px] uppercase tracking-[0.26em] text-[#A88B64] truncate tabular-nums">
-                ROOM {view.room.code} · ROUND {view.room.round}
+              <p className="font-mono-code text-[10px] tracking-[0.2em] text-[#E8C08C] uppercase truncate tabular-nums">
+                #{view.room.code} · R{view.room.round}
               </p>
-              <p className="font-display text-xs tracking-[0.16em] text-[#F2DAB5] uppercase truncate">
+              <p className="font-display text-sm text-[#EAE0E0] truncate leading-tight">
                 {view.self.nickname}
               </p>
             </div>
@@ -346,37 +351,48 @@ export default function PlayerLiveHudPage({
 
           <div className="flex items-center gap-1 shrink-0">
             <span
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider border ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono-code uppercase tracking-wider ${
                 isNight
-                  ? 'border-[#8F2426]/65 bg-[#8F2426]/20 text-[#F09A9B]'
+                  ? 'bg-[#7E191B]/45 text-[#FFB3AE]'
                   : isDay
-                  ? 'border-[#E0C097]/45 bg-[#E0C097]/12 text-[#F2DAB5]'
-                  : 'velvet-hairline bg-[#141210] text-[#A88B64]'
+                  ? 'bg-[#E8C08C]/15 text-[#E8C08C]'
+                  : 'bg-[#231E1E] text-[#A68A88]'
               }`}
             >
               {isNight ? <Moon className="w-3 h-3" /> : <Sun className="w-3 h-3" />}
-              <span className="hidden xs:inline">{view.room.phase.replace(/_/g, ' ')}</span>
+              <span>{isNight ? 'Night' : isTrial ? 'Trial' : isDay ? 'Dawn' : 'Lobby'}</span>
             </span>
             <button
               type="button"
-              onClick={refreshView}
-              className="p-2 min-w-[44px] min-h-[44px] rounded-xl border velvet-hairline text-[#A88B64] hover:text-[#E0C097] flex items-center justify-center active:scale-95 transition"
-              aria-label="Refresh"
+              onClick={() => setStealthDim((v) => !v)}
+              className={`p-2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition ${
+                stealthDim ? 'bg-[#7E191B] text-[#FFDDB3]' : 'text-[#A68A88] hover:text-[#E8C08C]'
+              }`}
+              aria-label="Toggle Stealth Screen Dimmer"
+              title="Stealth Dimmer"
             >
-              <RefreshCw className="w-4 h-4" />
+              <EyeOff className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setCodexTarget('browse')}
-              className="p-2 min-w-[44px] min-h-[44px] rounded-xl border border-[#E0C097]/30 text-[#E0C097] hover:border-[#E0C097]/70 flex items-center justify-center active:scale-95 transition"
+              className="p-2 min-w-[44px] min-h-[44px] rounded-xl text-[#E8C08C] hover:bg-white/5 flex items-center justify-center transition"
               aria-label="Open Role Codex"
             >
               <BookOpen className="w-4 h-4" />
             </button>
             <button
               type="button"
+              onClick={refreshView}
+              className="p-2 min-w-[44px] min-h-[44px] rounded-xl text-[#A68A88] hover:text-[#EAE0E0] flex items-center justify-center transition"
+              aria-label="Refresh"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
               onClick={() => setIssueOpen(true)}
-              className="p-2 min-w-[44px] min-h-[44px] rounded-xl border velvet-hairline text-[#A88B64] hover:text-[#E0C097] flex items-center justify-center active:scale-95 transition"
+              className="p-2 min-w-[44px] min-h-[44px] rounded-xl text-[#A68A88] hover:text-[#EAE0E0] flex items-center justify-center transition"
               aria-label="Report an Issue"
             >
               <Flag className="w-4 h-4" />
@@ -385,151 +401,116 @@ export default function PlayerLiveHudPage({
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 py-5 space-y-5">
-        {(isNight || isDay) && (
-          <div
-            className={`rounded-2xl px-4 py-3.5 border text-center space-y-0.5 ${
-              isNight
-                ? 'border-[#8F2426]/60 bg-[#1a0b0c]/85'
-                : isTrial
-                ? 'border-[#b83235]/60 bg-[#211011]/85'
-                : 'border-[#E0C097]/35 bg-[#191511]/85'
-            }`}
-          >
-            <p className="font-display text-[11px] sm:text-xs tracking-[0.22em] text-[#F2DAB5] uppercase tabular-nums">
-              {isNight
-                ? `NIGHT ${view.room.round} · LIGHTS OUT`
-                : isTrial
-                ? `DAY ${view.room.round} · THE GAVEL IS RAISED`
-                : `DAY ${view.room.round} · DAWN IN THE PARLOR`}
-            </p>
-            <p className="font-editorial italic text-xs sm:text-sm text-[#D6BE9B]">
-              {isNight
-                ? 'Keep your eyes down and your secrets veiled.'
-                : isTrial
-                ? 'Someone at this table is lying. Cast your verdict.'
-                : 'Read the Midnight Gazette and question every alibi.'}
-            </p>
-          </div>
-        )}
-
-        {/* Hold-to-Peek Private Role Card */}
+      <main className="max-w-xl mx-auto px-4 pt-5 space-y-5">
+        {/* Visual-First Centerpiece: Hold Wax Seal to Peek */}
         {roleDef ? (
           <div
             onPointerDown={startHold}
             onPointerUp={stopHold}
             onPointerLeave={stopHold}
             onPointerCancel={stopHold}
-            className={`rounded-3xl p-6 text-center select-none touch-none cursor-pointer transition-all border ${
+            className={`rounded-2xl p-6 text-center select-none touch-none cursor-pointer transition-all ${
               peeking
                 ? roleDef.faction === 'syndicate'
-                  ? 'border-[#b83235] bg-gradient-to-b from-[#2a1213] to-[#120c0c] shadow-[0_0_45px_rgba(143,36,38,0.38)]'
+                  ? 'bg-gradient-to-b from-[#2f1214] to-[#171010] ring-1 ring-[#FFB3AE]/40 shadow-[0_0_50px_rgba(126,25,27,0.45)]'
                   : roleDef.faction === 'town'
-                  ? 'border-[#5b86b5] bg-gradient-to-b from-[#131d29] to-[#0f1114] shadow-[0_0_45px_rgba(61,96,133,0.3)]'
-                  : 'border-[#E0C097] bg-gradient-to-b from-[#241d15] to-[#120f0c] shadow-[0_0_45px_rgba(224,192,151,0.24)]'
-                : 'velvet-card-crimson'
+                  ? 'bg-gradient-to-b from-[#16212e] to-[#131518] ring-1 ring-[#9CC2E8]/35'
+                  : 'bg-gradient-to-b from-[#292016] to-[#171310] ring-1 ring-[#E8C08C]/40'
+                : 'bg-[#1F1A1A] shadow-[0_18px_45px_rgba(0,0,0,0.5)]'
             }`}
           >
             {peeking ? (
               <div className="space-y-3 animate-reveal-pop">
-                <div className="w-16 h-16 mx-auto rounded-full bg-[#0b0a09] border border-[#E0C097]/55 flex items-center justify-center shadow-lg">
-                  <RoleEmblem emblem={roleDef.emblem} faction={roleDef.faction} size={34} />
+                <div className="w-16 h-16 mx-auto rounded-full bg-[#110D0D] ring-1 ring-[#E8C08C]/45 flex items-center justify-center">
+                  <RoleEmblem emblem={roleDef.emblem} faction={roleDef.faction} size={32} />
                 </div>
-                <p className="text-[10px] uppercase tracking-[0.26em] text-[#A88B64]">
-                  {roleDef.faction === 'syndicate'
-                    ? 'THE VELVET SYNDICATE'
-                    : roleDef.faction.toUpperCase()}
+                <p className="font-mono-code text-[10px] uppercase tracking-[0.26em] text-[#E8C08C]">
+                  {roleDef.faction === 'syndicate' ? 'THE VELVET SYNDICATE' : roleDef.faction}
                 </p>
-                <h2 className="font-display text-2xl sm:text-3xl tracking-wider text-[#F2DAB5]">
+                <h2 className="font-display text-3xl tracking-wider text-[#EAE0E0]">
                   {roleDef.name}
                 </h2>
-                <p className="text-xs sm:text-sm text-[#E0C097]/90 max-w-md mx-auto leading-relaxed">
+                <p className="text-sm text-[#DEBFBD] max-w-sm mx-auto leading-relaxed">
                   {roleDef.ability}
                 </p>
 
                 {view.teammates.length > 0 && (
-                  <div className="mt-3 p-3 rounded-xl bg-[#8F2426]/25 border border-[#8F2426]/60 text-xs">
-                    <p className="text-[10px] uppercase tracking-widest text-[#F09A9B] mb-1">
-                      SYNDICATE TEAMMATES
+                  <div className="mt-3 p-3 rounded-xl bg-[#7E191B]/30 text-xs">
+                    <p className="font-mono-code text-[10px] uppercase tracking-widest text-[#FFB3AE] mb-1">
+                      SYNDICATE ALLIES
                     </p>
-                    <p className="text-[#F2DAB5] font-medium">
+                    <p className="text-[#EAE0E0] font-medium">
                       {view.teammates
-                        .map((t) => `${t.nickname} (${getRoleDef(t.role as RoleId).name})`)
-                        .join(' · ')}
+                        .map((t) => `${t.nickname} · ${getRoleDef(t.role as RoleId).name}`)
+                        .join('  /  ')}
                     </p>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 py-2">
-                <div className="relative w-20 h-20 flex items-center justify-center shrink-0">
-                  <svg className="w-20 h-20 -rotate-90" viewBox="0 0 100 100">
+              <div className="flex flex-col items-center gap-3.5 py-2">
+                <div className="relative w-24 h-24 flex items-center justify-center">
+                  <svg className="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
                     <circle
                       cx="50"
                       cy="50"
-                      r="43"
+                      r="44"
                       fill="none"
-                      stroke="rgba(168,139,100,0.25)"
-                      strokeWidth="5"
+                      stroke="rgba(232,192,140,0.18)"
+                      strokeWidth="4"
                     />
                     <circle
                       cx="50"
                       cy="50"
-                      r="43"
+                      r="44"
                       fill="none"
-                      stroke="#E0C097"
-                      strokeWidth="5"
-                      strokeDasharray={270.18}
-                      strokeDashoffset={270.18 * (1 - holdPct / 100)}
+                      stroke="#E8C08C"
+                      strokeWidth="4"
+                      strokeDasharray={276.46}
+                      strokeDashoffset={276.46 * (1 - holdPct / 100)}
                       strokeLinecap="round"
                     />
                   </svg>
-                  <div className="absolute inset-2.5 rounded-full bg-gradient-to-br from-[#a82b2e] to-[#681417] border border-[#E0C097]/55 flex items-center justify-center animate-seal-pulse">
-                    <Fingerprint className="w-7 h-7 text-[#F2DAB5]" />
+                  <div className="absolute inset-3 rounded-full bg-gradient-to-br from-[#9C1E21] to-[#5B0E11] ring-1 ring-[#FFB3AE]/35 flex items-center justify-center animate-seal-pulse shadow-xl">
+                    <Fingerprint className="w-8 h-8 text-[#FFDDB3]" />
                   </div>
                 </div>
-                <div className="text-center sm:text-left space-y-1">
-                  <p className="font-display text-sm sm:text-base tracking-[0.2em] text-[#F2DAB5]">
-                    HOLD WAX SEAL TO PEEK ROLE
+                <div className="space-y-0.5">
+                  <p className="font-display text-lg tracking-wider text-[#EAE0E0]">
+                    Hold Seal to Reveal Role
                   </p>
-                  <p className="text-xs text-[#A88B64]">
+                  <p className="font-mono-code text-[10px] uppercase tracking-[0.2em] text-[#A68A88]">
                     {view.self.alive
-                      ? 'Press & hold 0.5s · Snaps shut on release'
-                      : 'Eliminated — Ghost Ballot ' +
-                        (view.self.ghost_vote_used ? 'Used' : 'Available 👻')}
+                      ? 'Tilt screen down · Snaps shut on release'
+                      : `Eliminated · Ghost Ballot ${view.self.ghost_vote_used ? 'Used' : 'Ready'}`}
                   </p>
                 </div>
               </div>
             )}
           </div>
         ) : (
-          <div className="velvet-card-gold rounded-3xl p-6 text-center space-y-2.5">
-            <p className="text-[10px] uppercase tracking-[0.28em] text-[#E0C097]">
-              WAITING IN THE PARLOR
+          <div className="bg-[#1F1A1A] rounded-2xl p-7 text-center space-y-2 shadow-xl">
+            <p className="font-mono-code text-[10px] uppercase tracking-[0.28em] text-[#E8C08C]">
+              SEAT {String(view.self.seat_index + 1).padStart(2, '0')} · WAITING FOR DEAL
             </p>
-            <h2 className="font-display text-xl sm:text-2xl text-[#F2DAB5]">
-              SEATED AS {view.self.nickname.toUpperCase()}
-            </h2>
-            <p className="text-xs sm:text-sm text-[#A88B64] max-w-sm mx-auto">
-              The Host will deal roles shortly. Keep this screen open—your secret dossier will
-              appear automatically.
+            <h2 className="font-display text-2xl text-[#EAE0E0]">{view.self.nickname}</h2>
+            <p className="font-editorial italic text-base text-[#DEBFBD]">
+              Your sealed dossier will appear the moment the Host deals the table.
             </p>
           </div>
         )}
 
-        {/* Night Action Selector — Tactile Tap-to-Select Cards */}
+        {/* Night Action — Clean Visual Tap Medallions (Zero Text Dump) */}
         {view.room.phase === 'night' && view.self.alive && nightActionType && (
-          <div className="velvet-card-crimson rounded-3xl p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Moon className="w-4 h-4 text-[#F09A9B]" />
-                <h3 className="font-display text-sm tracking-[0.18em] text-[#F2DAB5] tabular-nums">
-                  NIGHT {view.room.round} ACTION
-                </h3>
-              </div>
+          <div className="bg-[#1F1A1A] rounded-2xl p-5 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-lg tracking-wide text-[#EAE0E0] flex items-center gap-2">
+                <Moon className="w-4 h-4 text-[#FFB3AE]" />
+                Night {view.room.round} Move
+              </h3>
               {actionLocked && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#2D6A4F]/25 border border-[#2D6A4F] text-[11px] text-[#86D3AE]">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Locked In
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#2D6A4F]/30 text-[11px] font-mono-code text-[#86D3AE]">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> SEALED
                 </span>
               )}
             </div>
@@ -538,51 +519,48 @@ export default function PlayerLiveHudPage({
               <button
                 type="button"
                 onClick={() => handleLockNightAction(nightActionType)}
-                className="w-full py-4 min-h-[52px] rounded-2xl bg-gradient-to-r from-[#8F2426] to-[#a82b2e] text-[#F2DAB5] font-display text-xs font-semibold uppercase tracking-[0.2em] shadow-lg active:scale-[0.98] transition"
+                className="w-full py-4 min-h-[54px] rounded-xl bg-[#7E191B] hover:bg-[#961F22] text-[#FFDDB3] font-display text-base font-semibold tracking-wider uppercase active:scale-[0.98] transition"
               >
-                {nightActionType === 'alert'
-                  ? 'Activate Veteran Alert Tonight'
-                  : 'Equip Survivor Vest Tonight'}
+                {nightActionType === 'alert' ? 'Activate Veteran Alert' : 'Equip Survivor Vest'}
               </button>
             ) : (
               <div className="space-y-4">
-                <div className="space-y-2">
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#A88B64]">
-                    Tap a Guest to Target
-                  </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {livingSeats.map((s) => {
-                      const selected = targetId === s.id;
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => setTargetId(s.id)}
-                          className={`p-3 min-h-[52px] rounded-2xl border text-left transition active:scale-[0.97] flex items-center justify-between gap-2 ${
+                <div className="grid grid-cols-2 gap-2.5">
+                  {livingSeats.map((s) => {
+                    const selected = targetId === s.id;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setTargetId(s.id)}
+                        className={`p-3 min-h-[56px] rounded-xl text-left transition active:scale-[0.97] flex items-center gap-3 ${
+                          selected
+                            ? 'bg-[#2E2929] ring-1 ring-[#FFB3AE]/60 text-[#EAE0E0]'
+                            : 'bg-[#231E1E] text-[#DEBFBD] hover:bg-[#2E2929]'
+                        }`}
+                      >
+                        <span
+                          className={`w-9 h-9 rounded-lg font-mono-code text-xs font-semibold flex items-center justify-center shrink-0 tabular-nums ${
                             selected
-                              ? 'border-[#E0C097] bg-[#E0C097]/15 text-[#F2DAB5]'
-                              : 'velvet-hairline bg-[#0b0a09] text-[#E0C097]/85 hover:border-[#A88B64]'
+                              ? 'bg-[#7E191B] text-[#FFDDB3]'
+                              : 'bg-[#110D0D] text-[#E8C08C]'
                           }`}
                         >
-                          <div className="min-w-0">
-                            <p className="text-xs font-medium truncate">{s.nickname}</p>
-                            <p className="text-[10px] text-[#A88B64] tabular-nums">
-                              Seat {s.seat_index + 1}
-                            </p>
-                          </div>
-                          {selected && <Check className="w-4 h-4 text-[#E0C097] shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
+                          {String(s.seat_index + 1).padStart(2, '0')}
+                        </span>
+                        <span className="text-sm font-medium truncate flex-1">{s.nickname}</span>
+                        {selected && <Check className="w-4 h-4 text-[#FFB3AE] shrink-0" />}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {(nightActionType === 'swap' || nightActionType === 'redirect') && (
                   <div className="space-y-2">
-                    <p className="text-[10px] uppercase tracking-[0.22em] text-[#A88B64]">
-                      Tap Second Guest
+                    <p className="font-mono-code text-[10px] uppercase tracking-[0.22em] text-[#E8C08C]">
+                      Second Seat
                     </p>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <div className="grid grid-cols-2 gap-2.5">
                       {livingSeats.map((s) => {
                         const selected = secondaryTargetId === s.id;
                         return (
@@ -590,19 +568,19 @@ export default function PlayerLiveHudPage({
                             key={s.id}
                             type="button"
                             onClick={() => setSecondaryTargetId(s.id)}
-                            className={`p-3 min-h-[52px] rounded-2xl border text-left transition active:scale-[0.97] flex items-center justify-between gap-2 ${
+                            className={`p-3 min-h-[52px] rounded-xl text-left transition active:scale-[0.97] flex items-center gap-3 ${
                               selected
-                                ? 'border-[#E0C097] bg-[#E0C097]/15 text-[#F2DAB5]'
-                                : 'velvet-hairline bg-[#0b0a09] text-[#E0C097]/85 hover:border-[#A88B64]'
+                                ? 'bg-[#2E2929] ring-1 ring-[#E8C08C]/60 text-[#EAE0E0]'
+                                : 'bg-[#231E1E] text-[#DEBFBD]'
                             }`}
                           >
-                            <div className="min-w-0">
-                              <p className="text-xs font-medium truncate">{s.nickname}</p>
-                              <p className="text-[10px] text-[#A88B64] tabular-nums">
-                                Seat {s.seat_index + 1}
-                              </p>
-                            </div>
-                            {selected && <Check className="w-4 h-4 text-[#E0C097] shrink-0" />}
+                            <span className="w-8 h-8 rounded-lg bg-[#110D0D] text-[#E8C08C] font-mono-code text-xs flex items-center justify-center shrink-0 tabular-nums">
+                              {String(s.seat_index + 1).padStart(2, '0')}
+                            </span>
+                            <span className="text-sm font-medium truncate flex-1">
+                              {s.nickname}
+                            </span>
+                            {selected && <Check className="w-4 h-4 text-[#E8C08C] shrink-0" />}
                           </button>
                         );
                       })}
@@ -615,17 +593,17 @@ export default function PlayerLiveHudPage({
                     type="button"
                     disabled={!targetId}
                     onClick={() => handleLockNightAction()}
-                    className="flex-1 py-3.5 min-h-[52px] rounded-2xl bg-[#E0C097] hover:bg-[#f0d6b0] text-[#0b0a09] font-display text-xs font-semibold uppercase tracking-[0.18em] disabled:opacity-35 active:scale-[0.98] transition"
+                    className="flex-1 py-4 min-h-[54px] rounded-xl bg-[#7E191B] hover:bg-[#961F22] text-[#FFDDB3] font-display text-base font-semibold tracking-wider uppercase disabled:opacity-35 active:scale-[0.98] transition shadow-lg"
                   >
-                    Lock In Night Action
+                    Seal Night Move
                   </button>
                   {perceivedRole === 'arsonist' && (
                     <button
                       type="button"
                       onClick={() => handleLockNightAction('arsonist_ignite')}
-                      className="px-4 py-3.5 min-h-[52px] rounded-2xl bg-[#8F2426] text-[#F2DAB5] font-display text-xs font-semibold uppercase tracking-widest inline-flex items-center gap-1.5"
+                      className="px-4 py-4 min-h-[54px] rounded-xl bg-[#E8C08C] text-[#110D0D] font-display text-sm font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
                     >
-                      <Flame className="w-4 h-4" /> Ignite!
+                      <Flame className="w-4 h-4" /> Ignite
                     </button>
                   )}
                 </div>
@@ -634,48 +612,44 @@ export default function PlayerLiveHudPage({
           </div>
         )}
 
-        {/* Day Voting Panel — Tactile Nominee Chips + Bold Verdict Buttons + Desktop Shortcut Hints */}
+        {/* Day Verdict — Clean Visual Nominee Medallions + 3 Bold Verdict Buttons */}
         {(view.room.phase === 'day_voting' || view.room.phase === 'day_discussion') &&
           (view.self.alive || !view.self.ghost_vote_used) && (
-            <div className="velvet-card-gold rounded-3xl p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Gavel className="w-4 h-4 text-[#E0C097]" />
-                  <h3 className="font-display text-sm tracking-[0.18em] text-[#F2DAB5] tabular-nums">
-                    DAY {view.room.round} BALLOT {!view.self.alive ? '(GHOST 👻)' : ''}
-                  </h3>
-                </div>
+            <div className="bg-[#1F1A1A] rounded-2xl p-5 space-y-4 shadow-xl">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-lg tracking-wide text-[#EAE0E0] flex items-center gap-2">
+                  <Gavel className="w-4 h-4 text-[#E8C08C]" />
+                  Day {view.room.round} Verdict {!view.self.alive ? '· Ghost' : ''}
+                </h3>
                 {voteLocked && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#2D6A4F]/25 border border-[#2D6A4F] text-[11px] text-[#86D3AE] uppercase">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#7E191B]/40 text-[10px] font-mono-code text-[#FFB3AE] uppercase">
                     {voteLocked}
                   </span>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <p className="text-[10px] uppercase tracking-[0.22em] text-[#A88B64]">
-                  Tap Guest on Trial
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {livingSeats.map((s) => {
-                    const selected = nomineeId === s.id;
-                    return (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => setNomineeId(s.id)}
-                        className={`p-3 min-h-[48px] rounded-2xl border text-left text-xs font-medium transition active:scale-[0.97] flex items-center justify-between gap-2 ${
-                          selected
-                            ? 'border-[#E0C097] bg-[#E0C097]/15 text-[#F2DAB5]'
-                            : 'velvet-hairline bg-[#0b0a09] text-[#E0C097]/85'
-                        }`}
-                      >
-                        <span className="truncate">{s.nickname}</span>
-                        {selected && <Check className="w-3.5 h-3.5 text-[#E0C097] shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                {livingSeats.map((s) => {
+                  const selected = nomineeId === s.id;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setNomineeId(s.id)}
+                      className={`p-3 min-h-[52px] rounded-xl text-left transition active:scale-[0.97] flex items-center gap-2.5 ${
+                        selected
+                          ? 'bg-[#2E2929] ring-1 ring-[#E8C08C]/65 text-[#EAE0E0]'
+                          : 'bg-[#231E1E] text-[#DEBFBD]'
+                      }`}
+                    >
+                      <span className="w-8 h-8 rounded-lg bg-[#110D0D] text-[#E8C08C] font-mono-code text-xs flex items-center justify-center shrink-0 tabular-nums">
+                        {String(s.seat_index + 1).padStart(2, '0')}
+                      </span>
+                      <span className="text-sm font-medium truncate flex-1">{s.nickname}</span>
+                      {selected && <Check className="w-4 h-4 text-[#E8C08C] shrink-0" />}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="grid grid-cols-3 gap-2">
@@ -691,18 +665,18 @@ export default function PlayerLiveHudPage({
                     type="button"
                     disabled={!nomineeId}
                     onClick={() => handleCastVote(choice)}
-                    className={`py-3.5 min-h-[50px] rounded-2xl border font-display text-xs uppercase tracking-widest disabled:opacity-35 active:scale-[0.97] transition inline-flex items-center justify-center gap-1.5 ${
+                    className={`py-3.5 min-h-[52px] rounded-xl font-display text-sm uppercase tracking-wider disabled:opacity-35 active:scale-[0.97] transition inline-flex items-center justify-center gap-1.5 ${
                       voteLocked === choice
                         ? choice === 'guilty'
-                          ? 'bg-[#8F2426] border-[#b83235] text-[#F2DAB5]'
+                          ? 'bg-[#7E191B] text-[#FFDDB3]'
                           : choice === 'innocent'
-                          ? 'bg-[#2D6A4F] border-[#429b73] text-[#F2DAB5]'
-                          : 'bg-[#E0C097]/20 border-[#E0C097] text-[#F2DAB5]'
-                        : 'velvet-hairline bg-[#0b0a09] text-[#E0C097] hover:border-[#E0C097]'
+                          ? 'bg-[#2D6A4F] text-[#EAE0E0]'
+                          : 'bg-[#E8C08C] text-[#110D0D]'
+                        : 'bg-[#231E1E] text-[#EAE0E0] hover:bg-[#2E2929]'
                     }`}
                   >
                     <span>{choice}</span>
-                    <kbd className="hidden md:inline-flex px-1.5 py-0.5 rounded bg-black/40 border border-white/15 text-[9px] font-mono text-[#A88B64]">
+                    <kbd className="hidden md:inline-flex px-1.5 py-0.5 rounded bg-black/35 text-[9px] font-mono text-[#A68A88]">
                       {kbd}
                     </kbd>
                   </button>
@@ -711,77 +685,104 @@ export default function PlayerLiveHudPage({
             </div>
           )}
 
-        {/* Private Dossier Inbox */}
-        <div className="velvet-card rounded-3xl p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <Inbox className="w-4 h-4 text-[#E0C097]" />
-            <h3 className="font-display text-sm tracking-[0.16em] text-[#F2DAB5]">
-              PRIVATE DOSSIER &amp; MIDNIGHT GAZETTE
-            </h3>
-          </div>
-          {view.events.length === 0 ? (
-            <p className="text-xs text-[#A88B64]">No dispatches yet.</p>
-          ) : (
-            <div className="space-y-2 max-h-72 overflow-y-auto">
-              {[...view.events].reverse().map((evt) => (
-                <div
-                  key={evt.id}
-                  className={`p-3.5 rounded-2xl border text-xs space-y-1 ${
-                    evt.visibility === 'private'
-                      ? 'bg-[#2D6A4F]/15 border-[#2D6A4F]/50'
-                      : evt.visibility === 'syndicate'
-                      ? 'bg-[#8F2426]/15 border-[#8F2426]/50'
-                      : 'bg-[#0b0a09] velvet-hairline'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-[#F2DAB5]">{evt.title}</span>
-                    <span className="text-[10px] uppercase tracking-wider text-[#A88B64] tabular-nums">
-                      R{evt.round} · {evt.visibility}
-                    </span>
+        {/* Collapsible Gazette & Private Clues Drawer (Keeps Screen Calm & Uncluttered) */}
+        <div className="bg-[#1F1A1A] rounded-2xl overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setInboxOpen((v) => !v)}
+            className="w-full px-5 py-4 min-h-[54px] flex items-center justify-between text-left hover:bg-white/[0.02] transition"
+          >
+            <span className="inline-flex items-center gap-2.5 font-display text-base text-[#EAE0E0]">
+              <Inbox className="w-4 h-4 text-[#E8C08C]" />
+              Gazette &amp; Clues
+              {view.events.length > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-[#2E2929] font-mono-code text-[10px] text-[#E8C08C] tabular-nums">
+                  {view.events.length}
+                </span>
+              )}
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 text-[#A68A88] transition-transform ${
+                inboxOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {inboxOpen && (
+            <div className="px-4 pb-4 space-y-2 max-h-72 overflow-y-auto">
+              {view.events.length === 0 ? (
+                <p className="text-xs text-[#A68A88] px-1">No dispatches yet.</p>
+              ) : (
+                [...view.events].reverse().map((evt) => (
+                  <div
+                    key={evt.id}
+                    className={`p-3.5 rounded-xl text-xs space-y-1 ${
+                      evt.visibility === 'private'
+                        ? 'bg-[#192820] text-[#EAE0E0]'
+                        : evt.visibility === 'syndicate'
+                        ? 'bg-[#2B1415] text-[#EAE0E0]'
+                        : 'bg-[#EFE5D2] text-[#1A1513]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold">{evt.title}</span>
+                      <span className="font-mono-code text-[10px] uppercase opacity-70 tabular-nums">
+                        R{evt.round}
+                      </span>
+                    </div>
+                    <p className="opacity-90 leading-relaxed">{evt.message}</p>
                   </div>
-                  <p className="text-[#E0C097]/80 leading-relaxed">{evt.message}</p>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           )}
         </div>
 
-        {/* Public Table Seats */}
-        <div className="velvet-card rounded-3xl p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-[#E0C097]" />
-            <h3 className="font-display text-sm tracking-[0.16em] text-[#F2DAB5] tabular-nums">
-              TABLE SEATS ({livingSeats.length} ALIVE / {view.seats.length})
-            </h3>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {view.seats.map((s) => (
-              <div
-                key={s.id}
-                className={`p-3 rounded-2xl bg-[#0b0a09] border velvet-hairline text-xs ${
-                  s.alive ? '' : 'opacity-55'
-                }`}
-              >
-                <p
-                  className={`font-medium truncate tabular-nums ${
-                    s.alive ? 'text-[#F2DAB5]' : 'line-through text-[#A88B64]'
-                  }`}
+        {/* Collapsible Table Roster */}
+        <div className="bg-[#1F1A1A] rounded-2xl overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setRosterOpen((v) => !v)}
+            className="w-full px-5 py-4 min-h-[54px] flex items-center justify-between text-left hover:bg-white/[0.02] transition"
+          >
+            <span className="inline-flex items-center gap-2.5 font-display text-base text-[#EAE0E0] tabular-nums">
+              <Users className="w-4 h-4 text-[#E8C08C]" />
+              Seated Guests ({livingSeats.length}/{view.seats.length} Alive)
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 text-[#A68A88] transition-transform ${
+                rosterOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {rosterOpen && (
+            <div className="px-4 pb-4 grid grid-cols-2 gap-2">
+              {view.seats.map((s) => (
+                <div
+                  key={s.id}
+                  className={`p-3 rounded-xl bg-[#231E1E] text-xs ${s.alive ? '' : 'opacity-50'}`}
                 >
-                  {s.seat_index + 1}. {s.nickname}
-                </p>
-                <p className="text-[10px] text-[#A88B64] mt-0.5">
-                  {s.revealed_role
-                    ? getRoleDef(s.revealed_role as RoleId).name
-                    : s.cleaned_by_janitor
-                    ? 'Cleaned Scene'
-                    : s.alive
-                    ? 'Seated'
-                    : 'Eliminated'}
-                </p>
-              </div>
-            ))}
-          </div>
+                  <p
+                    className={`font-medium truncate tabular-nums ${
+                      s.alive ? 'text-[#EAE0E0]' : 'line-through text-[#A68A88]'
+                    }`}
+                  >
+                    {String(s.seat_index + 1).padStart(2, '0')}. {s.nickname}
+                  </p>
+                  <p className="text-[10px] text-[#A68A88] mt-0.5">
+                    {s.revealed_role
+                      ? getRoleDef(s.revealed_role as RoleId).name
+                      : s.cleaned_by_janitor
+                      ? 'Cleaned Scene'
+                      : s.alive
+                      ? 'Alive'
+                      : 'Eliminated'}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </main>
 

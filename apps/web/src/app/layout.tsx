@@ -1,27 +1,20 @@
 import type { Metadata, Viewport } from 'next';
-import { Cinzel, Cormorant_Garamond, Inter, JetBrains_Mono } from 'next/font/google';
+import { EB_Garamond, Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { UndoToastProvider } from '@/components/UndoToastProvider';
 import { CommandMenu } from '@/components/CommandMenu';
 
-const cinzel = Cinzel({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-cinzel',
-  display: 'swap',
-});
-
-const cormorant = Cormorant_Garamond({
+const ebGaramond = EB_Garamond({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   style: ['normal', 'italic'],
-  variable: '--font-cormorant',
+  variable: '--font-garamond',
   display: 'swap',
 });
 
 const inter = Inter({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['300', '400', '500', '600', '700'],
   variable: '--font-inter',
   display: 'swap',
 });
@@ -37,10 +30,10 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://www.thevelvetsyndicate.app'),
   title: 'THE VELVET SYNDICATE — A Game of Deceit',
   description:
-    'An invitation to belong. A temptation to betray. Private Members’ Club Noir social deduction for parties, hosts, and large groups.',
+    'Every seat at the table holds a secret. Every alibi has a crack. Social deduction for party organizers, game hosts, and large groups.',
   openGraph: {
     title: 'THE VELVET SYNDICATE — A Game of Deceit',
-    description: 'An invitation to belong. A temptation to betray.',
+    description: 'Every seat at the table holds a secret. Every alibi has a crack.',
     url: 'https://www.thevelvetsyndicate.app',
     siteName: 'The Velvet Syndicate',
     type: 'website',
@@ -48,12 +41,12 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'THE VELVET SYNDICATE — A Game of Deceit',
-    description: 'An invitation to belong. A temptation to betray.',
+    description: 'Every seat at the table holds a secret. Every alibi has a crack.',
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#070606',
+  themeColor: '#110D0D',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -63,9 +56,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`dark ${cinzel.variable} ${cormorant.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      className={`dark ${ebGaramond.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[#070606] text-[#E0C097] velvet-surface selection:bg-[#8F2426]/70 selection:text-[#F3DDBB]">
+      <body className="min-h-screen bg-[#171212] text-[#EAE0E0] velvet-surface selection:bg-[#7E191B] selection:text-[#F5E1BE]">
         <UndoToastProvider>
           {children}
           <CommandMenu />
