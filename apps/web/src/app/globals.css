@@ -1,19 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --obsidian: #0b0a09;
-  --obsidian-elevated: #141210;
-  --obsidian-card: #1a1613;
+  --obsidian: #070606;
+  --obsidian-elevated: #110e0d;
+  --obsidian-card: #181311;
   --champagne: #e0c097;
-  --champagne-bright: #f2dab5;
+  --champagne-bright: #f3ddbb;
   --bronze: #a88b64;
   --crimson: #8f2426;
-  --crimson-bright: #b83235;
+  --crimson-bright: #b52d30;
   --sapphire: #3d6085;
   --emerald: #2d6a4f;
-  --font-cinzel: 'Cinzel', 'Didot', 'Bodoni MT', Georgia, serif;
-  --font-cormorant: 'Cormorant Garamond', 'Baskerville', Georgia, serif;
-  --font-inter: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @layer base {
@@ -21,7 +20,7 @@
   body {
     background-color: var(--obsidian);
     color: var(--champagne);
-    font-family: var(--font-inter);
+    font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     color-scheme: dark;
@@ -30,55 +29,100 @@
 }
 
 .font-display {
-  font-family: var(--font-cinzel);
+  font-family: var(--font-cinzel), Georgia, serif;
 }
 
 .font-serif-quote {
-  font-family: var(--font-cormorant);
+  font-family: var(--font-cormorant), Georgia, serif;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Atmospheric Private Members' Club Noir Surface */
+/* Theatrical Private Members' Club Noir Canvas — Overhead Spotlight + Velvet Drapery */
 .velvet-surface {
-  background-color: #0b0a09;
+  background-color: #070606;
   background-image:
-    radial-gradient(ellipse 80% 45% at 50% -8%, rgba(143, 36, 38, 0.22), transparent 62%),
-    radial-gradient(ellipse 65% 40% at 50% 0%, rgba(224, 192, 151, 0.08), transparent 55%),
-    radial-gradient(circle at 10% 90%, rgba(143, 36, 38, 0.1), transparent 45%),
-    linear-gradient(180deg, #13100e 0%, #0b0a09 48%, #090807 100%);
+    radial-gradient(ellipse 75% 42% at 50% -6%, rgba(224, 192, 151, 0.11), transparent 58%),
+    radial-gradient(ellipse 42% 65% at 0% 28%, rgba(143, 36, 38, 0.24), transparent 60%),
+    radial-gradient(ellipse 42% 65% at 100% 28%, rgba(143, 36, 38, 0.24), transparent 60%),
+    radial-gradient(circle at 50% 105%, rgba(143, 36, 38, 0.14), transparent 50%),
+    linear-gradient(180deg, #100c0b 0%, #070606 45%, #050404 100%);
   background-attachment: fixed;
 }
 
-/* Tactile Noir Cards with Specular Gold Top Edge */
+/* Dynamic Phase Atmospheres */
+.phase-night-ambient {
+  background-image:
+    radial-gradient(ellipse 85% 45% at 50% 0%, rgba(143, 36, 38, 0.34), transparent 64%),
+    radial-gradient(circle at 50% 100%, rgba(92, 16, 20, 0.28), transparent 55%),
+    linear-gradient(180deg, #130809 0%, #070505 55%, #050404 100%);
+}
+
+.phase-dawn-ambient {
+  background-image:
+    radial-gradient(ellipse 85% 45% at 50% 0%, rgba(224, 192, 151, 0.16), transparent 60%),
+    radial-gradient(ellipse 50% 50% at 15% 40%, rgba(143, 36, 38, 0.16), transparent 60%),
+    linear-gradient(180deg, #14100d 0%, #080706 55%, #060505 100%);
+}
+
+.phase-trial-ambient {
+  background-image:
+    radial-gradient(ellipse 75% 40% at 50% 0%, rgba(224, 192, 151, 0.14), transparent 58%),
+    radial-gradient(ellipse 65% 50% at 50% 95%, rgba(143, 36, 38, 0.25), transparent 62%),
+    linear-gradient(180deg, #140e0c 0%, #080606 60%, #050404 100%);
+}
+
+/* Tactile Noir Cards with Specular Aged-Brass Top Edge */
 .velvet-card {
-  background: linear-gradient(180deg, rgba(26, 22, 19, 0.94) 0%, rgba(17, 14, 12, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(24, 19, 17, 0.94) 0%, rgba(14, 11, 10, 0.97) 100%);
   border: 1px solid rgba(168, 139, 100, 0.24);
   box-shadow:
-    inset 0 1px 0 rgba(224, 192, 151, 0.12),
-    0 14px 36px rgba(0, 0, 0, 0.56);
+    inset 0 1px 0 rgba(243, 221, 187, 0.11),
+    0 16px 40px rgba(0, 0, 0, 0.62);
 }
 
 .velvet-card-crimson {
   background:
-    radial-gradient(circle at top right, rgba(143, 36, 38, 0.22), transparent 60%),
-    linear-gradient(180deg, rgba(28, 18, 17, 0.96) 0%, rgba(16, 12, 11, 0.98) 100%);
-  border: 1px solid rgba(184, 50, 53, 0.42);
+    radial-gradient(circle at top right, rgba(168, 43, 46, 0.24), transparent 60%),
+    linear-gradient(180deg, rgba(28, 16, 16, 0.96) 0%, rgba(14, 10, 10, 0.98) 100%);
+  border: 1px solid rgba(181, 45, 48, 0.44);
   box-shadow:
     inset 0 1px 0 rgba(240, 154, 155, 0.16),
-    0 16px 40px rgba(0, 0, 0, 0.62);
+    0 18px 46px rgba(0, 0, 0, 0.68);
 }
 
 .velvet-card-gold {
   background:
-    radial-gradient(circle at top right, rgba(224, 192, 151, 0.14), transparent 60%),
-    linear-gradient(180deg, rgba(28, 24, 19, 0.96) 0%, rgba(17, 14, 12, 0.98) 100%);
+    radial-gradient(circle at top right, rgba(224, 192, 151, 0.16), transparent 60%),
+    linear-gradient(180deg, rgba(27, 22, 17, 0.96) 0%, rgba(14, 11, 10, 0.98) 100%);
   border: 1px solid rgba(224, 192, 151, 0.36);
   box-shadow:
-    inset 0 1px 0 rgba(242, 218, 181, 0.18),
-    0 16px 40px rgba(0, 0, 0, 0.62);
+    inset 0 1px 0 rgba(243, 221, 187, 0.18),
+    0 18px 46px rgba(0, 0, 0, 0.68);
+}
+
+/* Aged Broadsheet Newspaper Surface for The Midnight Gazette */
+.gazette-sheet {
+  background:
+    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(224, 192, 151, 0.09), transparent 65%),
+    linear-gradient(180deg, #1a1511 0%, #120e0c 100%);
+  border: 1px solid rgba(224, 192, 151, 0.38);
+  box-shadow:
+    inset 0 0 0 3px rgba(17, 14, 12, 0.9),
+    inset 0 0 0 4px rgba(168, 139, 100, 0.24),
+    0 24px 60px rgba(0, 0, 0, 0.78);
+}
+
+/* Candlelit Velvet Table Surface for Seating Ring */
+.velvet-table-surface {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(224, 192, 151, 0.11) 0%, rgba(143, 36, 38, 0.08) 42%, rgba(7, 6, 6, 0.98) 76%);
 }
 
 .velvet-hairline {
@@ -88,10 +132,10 @@
 /* Tactile Press & Ambient Animations */
 @keyframes sealPulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(143, 36, 38, 0.55), 0 0 28px rgba(224, 192, 151, 0.14);
+    box-shadow: 0 0 0 0 rgba(168, 43, 46, 0.6), 0 0 30px rgba(224, 192, 151, 0.14);
   }
   50% {
-    box-shadow: 0 0 0 10px rgba(143, 36, 38, 0), 0 0 40px rgba(224, 192, 151, 0.26);
+    box-shadow: 0 0 0 12px rgba(168, 43, 46, 0), 0 0 44px rgba(224, 192, 151, 0.26);
   }
 }
 
@@ -111,10 +155,17 @@
 }
 
 .animate-reveal-pop {
-  animation: revealPop 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: revealPop 0.22s var(--ease-out) forwards;
 }
 
-/* Mobile Safe-Area Utilities */
+@media (prefers-reduced-motion: reduce) {
+  .animate-seal-pulse,
+  .animate-reveal-pop {
+    animation: none;
+  }
+}
+
+/* Mobile Safe-Area & Scrollbar Utilities */
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
@@ -127,13 +178,12 @@
   scrollbar-width: none;
 }
 
-/* Custom sleek scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0a09;
+  background: #070606;
 }
 ::-webkit-scrollbar-thumb {
   background: rgba(168, 139, 100, 0.35);

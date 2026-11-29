@@ -248,13 +248,21 @@ export default function PlayerLiveHudPage({
   const nightActionType = perceivedRole ? actionTypeForPerceivedRole(perceivedRole) : null;
   const livingSeats = view.seats.filter((s) => s.alive);
   const isNight = view.room.phase === 'night';
+  const isTrial = view.room.phase === 'day_voting';
   const isDay =
-    view.room.phase === 'day_voting' ||
+    isTrial ||
     view.room.phase === 'day_discussion' ||
     view.room.phase === 'morning_gazette';
+  const phaseAmbientClass = isNight
+    ? 'phase-night-ambient'
+    : isTrial
+    ? 'phase-trial-ambient'
+    : isDay
+    ? 'phase-dawn-ambient'
+    : '';
 
   return (
-    <div className="min-h-screen pb-14 pb-safe">
+    <div className={`min-h-screen pb-14 pb-safe transition-colors duration-700 ${phaseAmbientClass}`}>
       {/* Sticky Atmospheric Phase Header */}
       <header className="sticky top-0 z-30 bg-[#0b0a09]/90 backdrop-blur-md border-b velvet-hairline">
         <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
@@ -314,6 +322,32 @@ export default function PlayerLiveHudPage({
       </header>
 
       <main className="max-w-3xl mx-auto px-4 py-5 space-y-5">
+        {(isNight || isDay) && (
+          <div
+            className={`rounded-xl px-4 py-3 border text-center space-y-0.5 ${
+              isNight
+                ? 'border-[#8F2426]/60 bg-[#1a0b0c]/85'
+                : isTrial
+                ? 'border-[#b83235]/60 bg-[#211011]/85'
+                : 'border-[#E0C097]/35 bg-[#191511]/85'
+            }`}
+          >
+            <p className="font-display text-[11px] sm:text-xs tracking-[0.22em] text-[#F2DAB5] uppercase">
+              {isNight
+                ? `NIGHT ${view.room.round} · LIGHTS OUT`
+                : isTrial
+                ? `DAY ${view.room.round} · THE GAVEL IS RAISED`
+                : `DAY ${view.room.round} · DAWN IN THE PARLOR`}
+            </p>
+            <p className="font-editorial italic text-xs sm:text-sm text-[#D6BE9B]">
+              {isNight
+                ? 'Keep your eyes down and your secrets veiled.'
+                : isTrial
+                ? 'Someone at this table is lying. Cast your verdict.'
+                : 'Read the Midnight Gazette and question every alibi.'}
+            </p>
+          </div>
+        )}
         {/* Hold-to-Peek Private Role Card */}
         {roleDef ? (
           <div
