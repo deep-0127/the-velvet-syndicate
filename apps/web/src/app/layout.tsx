@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Cinzel, Cormorant_Garamond, Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
+import { UndoToastProvider } from '@/components/UndoToastProvider';
+import { CommandMenu } from '@/components/CommandMenu';
 
 const cinzel = Cinzel({
   subsets: ['latin'],
@@ -54,6 +56,7 @@ export const viewport: Viewport = {
   themeColor: '#070606',
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -63,7 +66,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`dark ${cinzel.variable} ${cormorant.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-[#070606] text-[#E0C097] velvet-surface selection:bg-[#8F2426]/70 selection:text-[#F3DDBB]">
-        {children}
+        <UndoToastProvider>
+          {children}
+          <CommandMenu />
+        </UndoToastProvider>
       </body>
     </html>
   );

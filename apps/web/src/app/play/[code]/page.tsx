@@ -8,13 +8,18 @@ import {
   broadcastRoomPing,
   callRoomApi,
   fetchAuthorizedPlayerView,
+  loadCachedPlayerView,
   loadGuestSession,
+  saveCachedPlayerView,
   subscribeToRoomPings,
   type AuthorizedPlayerView,
 } from '@/lib/roomApi';
+import { VELVET_CREST_BLUR } from '@/lib/blurPlaceholders';
 import { RoleEmblem } from '@/components/RoleEmblem';
 import { RoleCodexModal, type CodexTarget } from '@/components/RoleCodexModal';
 import { IssueReporterModal } from '@/components/IssueReporterModal';
+import { PlayerHudSkeleton } from '@/components/NoirSkeleton';
+import { useUndoToast } from '@/components/UndoToastProvider';
 import {
   BookOpen,
   Check,
@@ -91,8 +96,12 @@ export default function PlayerLiveHudPage({
 }) {
   const { code } = use(params);
   const roomCode = code.toUpperCase();
+  const { showToast } = useUndoToast();
 
-  const [view, setView] = useState<AuthorizedPlayerView | null>(null);
+  // Stale-while-revalidate: hydrate immediately from sessionStorage if available
+  const [view, setView] = useState<AuthorizedPlayerView | null>(() =>
+    loadCachedPlayerView(roomCode)
+  );
   const [error, setError] = useState<string | null>(null);
   const [codexTarget, setCodexTarget] = useState<CodexTarget>(null);
   const [issueOpen, setIssueOpen] = useState(false);
@@ -109,7 +118,6 @@ export default function PlayerLiveHudPage({
   const [actionLocked, setActionLocked] = useState(false);
   const [nomineeId, setNomineeId] = useState('');
   const [voteLocked, setVoteLocked] = useState<VoteChoice | null>(null);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const refreshView = useCallback(async () => {
     const session = loadGuestSession(roomCode);
@@ -123,6 +131,7 @@ export default function PlayerLiveHudPage({
         setError(data.error);
       } else {
         setView(data);
+        saveCachedPlayerView(roomCode, data);
         setError(null);
       }
     } catch (err) {
@@ -144,7 +153,6 @@ export default function PlayerLiveHudPage({
   useEffect(() => {
     setActionLocked(false);
     setVoteLocked(null);
-    setStatusMsg(null);
   }, [view?.room.round, view?.room.phase]);
 
   const startHold = () => {
@@ -179,6 +187,23 @@ export default function PlayerLiveHudPage({
       overrideType ?? actionTypeForPerceivedRole(view.self.perceived_role as RoleId);
     if (!actionType) return;
 
+    const prevLocked = actionLocked;
+    const prevTarget = targetId;
+    // Optimistic update: reflect locked state before server replies
+    setActionLocked(true);
+    const targetName = view.seats.find((s) => s.id === targetId)?.nickname;
+    showToast({
+      id: 'night-action-lock',
+      tone: 'emerald',
+      message: targetName ? `Night move locked on ${targetName}` : 'Night action locked in',
+      detail: 'You can switch targets before the Host resolves the night.',
+      undoLabel: 'Change',
+      onUndo: () => {
+        setActionLocked(false);
+        setTargetId(prevTarget);
+      },
+    });
+
     try {
       await callRoomApi({
         action: 'submit_night_action',
@@ -188,42 +213,80 @@ export default function PlayerLiveHudPage({
         target_id: targetId || null,
         secondary_target_id: secondaryTargetId || null,
       });
-      setActionLocked(true);
-      setStatusMsg('Night action locked in.');
       await broadcastRoomPing(roomCode);
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Failed to lock in action.');
+      setActionLocked(prevLocked);
+      showToast({
+        id: 'night-action-error',
+        tone: 'crimson',
+        message: err instanceof Error ? err.message : 'Failed to lock in action.',
+      });
     }
   };
 
-  const handleCastVote = async (choice: VoteChoice) => {
-    const session = loadGuestSession(roomCode);
-    if (!session || !nomineeId) return;
-    try {
-      await callRoomApi({
-        action: 'submit_day_vote',
-        room_code: roomCode,
-        guest_token: session.guestToken,
-        nominee_id: nomineeId,
-        choice,
-      });
+  const handleCastVote = useCallback(
+    async (choice: VoteChoice) => {
+      const session = loadGuestSession(roomCode);
+      if (!session || !nomineeId || !view) return;
+      const prevVote = voteLocked;
+      // Optimistic update
       setVoteLocked(choice);
-      setStatusMsg(`Ballot locked: ${choice.toUpperCase()}.`);
-      await broadcastRoomPing(roomCode);
-    } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Failed to submit vote.');
-    }
-  };
+      const nomineeName = view.seats.find((s) => s.id === nomineeId)?.nickname ?? 'Guest';
+      showToast({
+        id: 'day-vote-lock',
+        tone: choice === 'guilty' ? 'crimson' : choice === 'innocent' ? 'emerald' : 'gold',
+        message: `Ballot cast: ${choice.toUpperCase()} on ${nomineeName}`,
+        undoLabel: 'Undo',
+        onUndo: () => setVoteLocked(prevVote),
+      });
+
+      try {
+        await callRoomApi({
+          action: 'submit_day_vote',
+          room_code: roomCode,
+          guest_token: session.guestToken,
+          nominee_id: nomineeId,
+          choice,
+        });
+        await broadcastRoomPing(roomCode);
+      } catch (err) {
+        setVoteLocked(prevVote);
+        showToast({
+          id: 'day-vote-error',
+          tone: 'crimson',
+          message: err instanceof Error ? err.message : 'Failed to submit vote.',
+        });
+      }
+    },
+    [roomCode, nomineeId, view, voteLocked, showToast]
+  );
+
+  // Desktop keyboard shortcuts (G = Guilty, I = Innocent, A = Abstain) when a nominee is selected
+  useEffect(() => {
+    if (!view || !nomineeId) return;
+    if (view.room.phase !== 'day_voting' && view.room.phase !== 'day_discussion') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const key = e.key.toLowerCase();
+      if (key === 'g') handleCastVote('guilty');
+      else if (key === 'i') handleCastVote('innocent');
+      else if (key === 'a') handleCastVote('abstain');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [view, nomineeId, handleCastVote]);
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="min-h-screen flex items-center justify-center p-4 pt-safe pb-safe">
         <div className="velvet-card-crimson max-w-md w-full rounded-2xl p-6 text-center space-y-4">
           <h1 className="font-display text-xl text-[#F2DAB5]">SESSION EXPIRED OR MISSING</h1>
           <p className="text-xs text-[#A88B64]">{error}</p>
           <Link
             href={`/join/${roomCode}`}
-            className="inline-block px-5 py-3 rounded-xl bg-[#8F2426] text-[#F2DAB5] text-xs font-semibold uppercase tracking-widest"
+            prefetch
+            className="inline-flex items-center justify-center px-5 py-3 min-h-[48px] rounded-xl bg-[#8F2426] text-[#F2DAB5] text-xs font-semibold uppercase tracking-widest"
           >
             Rejoin Room {roomCode}
           </Link>
@@ -233,14 +296,7 @@ export default function PlayerLiveHudPage({
   }
 
   if (!view) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-xs text-[#A88B64] tracking-widest uppercase">
-        <div className="w-12 h-12 rounded-2xl overflow-hidden border border-[#E0C097]/40 animate-pulse">
-          <Image src="/logo.png" alt="TVS" width={48} height={48} className="w-full h-full object-cover" />
-        </div>
-        <span>Decrypting Private Dossier...</span>
-      </div>
-    );
+    return <PlayerHudSkeleton roomCode={roomCode} />;
   }
 
   const perceivedRole = view.self.perceived_role as RoleId | null;
@@ -264,14 +320,22 @@ export default function PlayerLiveHudPage({
   return (
     <div className={`min-h-screen pb-14 pb-safe transition-colors duration-700 ${phaseAmbientClass}`}>
       {/* Sticky Atmospheric Phase Header */}
-      <header className="sticky top-0 z-30 bg-[#0b0a09]/90 backdrop-blur-md border-b velvet-hairline">
+      <header className="sticky top-0 z-30 bg-[#0b0a09]/90 backdrop-blur-md border-b velvet-hairline pt-safe">
         <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg overflow-hidden border border-[#E0C097]/35 shrink-0">
-              <Image src="/logo.png" alt="TVS" width={32} height={32} className="w-full h-full object-cover" />
+              <Image
+                src="/logo.png"
+                alt="TVS"
+                width={32}
+                height={32}
+                placeholder="blur"
+                blurDataURL={VELVET_CREST_BLUR}
+                className="w-full h-full object-cover"
+              />
             </div>
             <div className="min-w-0">
-              <p className="text-[9px] uppercase tracking-[0.26em] text-[#A88B64] truncate">
+              <p className="text-[9px] uppercase tracking-[0.26em] text-[#A88B64] truncate tabular-nums">
                 ROOM {view.room.code} · ROUND {view.room.round}
               </p>
               <p className="font-display text-xs tracking-[0.16em] text-[#F2DAB5] uppercase truncate">
@@ -280,7 +344,7 @@ export default function PlayerLiveHudPage({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider border ${
                 isNight
@@ -296,26 +360,26 @@ export default function PlayerLiveHudPage({
             <button
               type="button"
               onClick={refreshView}
-              className="p-2 min-w-[36px] min-h-[36px] rounded-xl border velvet-hairline text-[#A88B64] hover:text-[#E0C097] flex items-center justify-center"
+              className="p-2 min-w-[44px] min-h-[44px] rounded-xl border velvet-hairline text-[#A88B64] hover:text-[#E0C097] flex items-center justify-center active:scale-95 transition"
               aria-label="Refresh"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <RefreshCw className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setCodexTarget('browse')}
-              className="p-2 min-w-[36px] min-h-[36px] rounded-xl border border-[#E0C097]/30 text-[#E0C097] hover:border-[#E0C097]/70 flex items-center justify-center"
+              className="p-2 min-w-[44px] min-h-[44px] rounded-xl border border-[#E0C097]/30 text-[#E0C097] hover:border-[#E0C097]/70 flex items-center justify-center active:scale-95 transition"
               aria-label="Open Role Codex"
             >
-              <BookOpen className="w-3.5 h-3.5" />
+              <BookOpen className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setIssueOpen(true)}
-              className="p-2 min-w-[36px] min-h-[36px] rounded-xl border velvet-hairline text-[#A88B64] hover:text-[#E0C097] flex items-center justify-center"
+              className="p-2 min-w-[44px] min-h-[44px] rounded-xl border velvet-hairline text-[#A88B64] hover:text-[#E0C097] flex items-center justify-center active:scale-95 transition"
               aria-label="Report an Issue"
             >
-              <Flag className="w-3.5 h-3.5" />
+              <Flag className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -324,7 +388,7 @@ export default function PlayerLiveHudPage({
       <main className="max-w-3xl mx-auto px-4 py-5 space-y-5">
         {(isNight || isDay) && (
           <div
-            className={`rounded-xl px-4 py-3 border text-center space-y-0.5 ${
+            className={`rounded-2xl px-4 py-3.5 border text-center space-y-0.5 ${
               isNight
                 ? 'border-[#8F2426]/60 bg-[#1a0b0c]/85'
                 : isTrial
@@ -332,7 +396,7 @@ export default function PlayerLiveHudPage({
                 : 'border-[#E0C097]/35 bg-[#191511]/85'
             }`}
           >
-            <p className="font-display text-[11px] sm:text-xs tracking-[0.22em] text-[#F2DAB5] uppercase">
+            <p className="font-display text-[11px] sm:text-xs tracking-[0.22em] text-[#F2DAB5] uppercase tabular-nums">
               {isNight
                 ? `NIGHT ${view.room.round} · LIGHTS OUT`
                 : isTrial
@@ -348,6 +412,7 @@ export default function PlayerLiveHudPage({
             </p>
           </div>
         )}
+
         {/* Hold-to-Peek Private Role Card */}
         {roleDef ? (
           <div
@@ -355,7 +420,7 @@ export default function PlayerLiveHudPage({
             onPointerUp={stopHold}
             onPointerLeave={stopHold}
             onPointerCancel={stopHold}
-            className={`rounded-2xl p-6 text-center select-none touch-none cursor-pointer transition-all border ${
+            className={`rounded-3xl p-6 text-center select-none touch-none cursor-pointer transition-all border ${
               peeking
                 ? roleDef.faction === 'syndicate'
                   ? 'border-[#b83235] bg-gradient-to-b from-[#2a1213] to-[#120c0c] shadow-[0_0_45px_rgba(143,36,38,0.38)]'
@@ -438,7 +503,7 @@ export default function PlayerLiveHudPage({
             )}
           </div>
         ) : (
-          <div className="velvet-card-gold rounded-2xl p-6 text-center space-y-2.5">
+          <div className="velvet-card-gold rounded-3xl p-6 text-center space-y-2.5">
             <p className="text-[10px] uppercase tracking-[0.28em] text-[#E0C097]">
               WAITING IN THE PARLOR
             </p>
@@ -452,13 +517,13 @@ export default function PlayerLiveHudPage({
           </div>
         )}
 
-        {/* Night Action Selector — Tactile Tap-to-Select Cards on Mobile! */}
+        {/* Night Action Selector — Tactile Tap-to-Select Cards */}
         {view.room.phase === 'night' && view.self.alive && nightActionType && (
-          <div className="velvet-card-crimson rounded-2xl p-5 space-y-4">
+          <div className="velvet-card-crimson rounded-3xl p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Moon className="w-4 h-4 text-[#F09A9B]" />
-                <h3 className="font-display text-sm tracking-[0.18em] text-[#F2DAB5]">
+                <h3 className="font-display text-sm tracking-[0.18em] text-[#F2DAB5] tabular-nums">
                   NIGHT {view.room.round} ACTION
                 </h3>
               </div>
@@ -473,7 +538,7 @@ export default function PlayerLiveHudPage({
               <button
                 type="button"
                 onClick={() => handleLockNightAction(nightActionType)}
-                className="w-full py-4 min-h-[50px] rounded-xl bg-gradient-to-r from-[#8F2426] to-[#a82b2e] text-[#F2DAB5] font-display text-xs font-semibold uppercase tracking-[0.2em] shadow-lg active:scale-[0.98] transition"
+                className="w-full py-4 min-h-[52px] rounded-2xl bg-gradient-to-r from-[#8F2426] to-[#a82b2e] text-[#F2DAB5] font-display text-xs font-semibold uppercase tracking-[0.2em] shadow-lg active:scale-[0.98] transition"
               >
                 {nightActionType === 'alert'
                   ? 'Activate Veteran Alert Tonight'
@@ -493,7 +558,7 @@ export default function PlayerLiveHudPage({
                           key={s.id}
                           type="button"
                           onClick={() => setTargetId(s.id)}
-                          className={`p-3 min-h-[48px] rounded-xl border text-left transition active:scale-[0.97] flex items-center justify-between gap-2 ${
+                          className={`p-3 min-h-[52px] rounded-2xl border text-left transition active:scale-[0.97] flex items-center justify-between gap-2 ${
                             selected
                               ? 'border-[#E0C097] bg-[#E0C097]/15 text-[#F2DAB5]'
                               : 'velvet-hairline bg-[#0b0a09] text-[#E0C097]/85 hover:border-[#A88B64]'
@@ -501,7 +566,9 @@ export default function PlayerLiveHudPage({
                         >
                           <div className="min-w-0">
                             <p className="text-xs font-medium truncate">{s.nickname}</p>
-                            <p className="text-[10px] text-[#A88B64]">Seat {s.seat_index + 1}</p>
+                            <p className="text-[10px] text-[#A88B64] tabular-nums">
+                              Seat {s.seat_index + 1}
+                            </p>
                           </div>
                           {selected && <Check className="w-4 h-4 text-[#E0C097] shrink-0" />}
                         </button>
@@ -523,7 +590,7 @@ export default function PlayerLiveHudPage({
                             key={s.id}
                             type="button"
                             onClick={() => setSecondaryTargetId(s.id)}
-                            className={`p-3 min-h-[48px] rounded-xl border text-left transition active:scale-[0.97] flex items-center justify-between gap-2 ${
+                            className={`p-3 min-h-[52px] rounded-2xl border text-left transition active:scale-[0.97] flex items-center justify-between gap-2 ${
                               selected
                                 ? 'border-[#E0C097] bg-[#E0C097]/15 text-[#F2DAB5]'
                                 : 'velvet-hairline bg-[#0b0a09] text-[#E0C097]/85 hover:border-[#A88B64]'
@@ -531,7 +598,9 @@ export default function PlayerLiveHudPage({
                           >
                             <div className="min-w-0">
                               <p className="text-xs font-medium truncate">{s.nickname}</p>
-                              <p className="text-[10px] text-[#A88B64]">Seat {s.seat_index + 1}</p>
+                              <p className="text-[10px] text-[#A88B64] tabular-nums">
+                                Seat {s.seat_index + 1}
+                              </p>
                             </div>
                             {selected && <Check className="w-4 h-4 text-[#E0C097] shrink-0" />}
                           </button>
@@ -546,7 +615,7 @@ export default function PlayerLiveHudPage({
                     type="button"
                     disabled={!targetId}
                     onClick={() => handleLockNightAction()}
-                    className="flex-1 py-3.5 min-h-[48px] rounded-xl bg-[#E0C097] hover:bg-[#f0d6b0] text-[#0b0a09] font-display text-xs font-semibold uppercase tracking-[0.18em] disabled:opacity-35 active:scale-[0.98] transition"
+                    className="flex-1 py-3.5 min-h-[52px] rounded-2xl bg-[#E0C097] hover:bg-[#f0d6b0] text-[#0b0a09] font-display text-xs font-semibold uppercase tracking-[0.18em] disabled:opacity-35 active:scale-[0.98] transition"
                   >
                     Lock In Night Action
                   </button>
@@ -554,7 +623,7 @@ export default function PlayerLiveHudPage({
                     <button
                       type="button"
                       onClick={() => handleLockNightAction('arsonist_ignite')}
-                      className="px-4 py-3.5 min-h-[48px] rounded-xl bg-[#8F2426] text-[#F2DAB5] font-display text-xs font-semibold uppercase tracking-widest inline-flex items-center gap-1.5"
+                      className="px-4 py-3.5 min-h-[52px] rounded-2xl bg-[#8F2426] text-[#F2DAB5] font-display text-xs font-semibold uppercase tracking-widest inline-flex items-center gap-1.5"
                     >
                       <Flame className="w-4 h-4" /> Ignite!
                     </button>
@@ -565,14 +634,14 @@ export default function PlayerLiveHudPage({
           </div>
         )}
 
-        {/* Day Voting Panel — Tactile Nominee Chips + Bold Verdict Buttons */}
+        {/* Day Voting Panel — Tactile Nominee Chips + Bold Verdict Buttons + Desktop Shortcut Hints */}
         {(view.room.phase === 'day_voting' || view.room.phase === 'day_discussion') &&
           (view.self.alive || !view.self.ghost_vote_used) && (
-            <div className="velvet-card-gold rounded-2xl p-5 space-y-4">
+            <div className="velvet-card-gold rounded-3xl p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Gavel className="w-4 h-4 text-[#E0C097]" />
-                  <h3 className="font-display text-sm tracking-[0.18em] text-[#F2DAB5]">
+                  <h3 className="font-display text-sm tracking-[0.18em] text-[#F2DAB5] tabular-nums">
                     DAY {view.room.round} BALLOT {!view.self.alive ? '(GHOST 👻)' : ''}
                   </h3>
                 </div>
@@ -595,7 +664,7 @@ export default function PlayerLiveHudPage({
                         key={s.id}
                         type="button"
                         onClick={() => setNomineeId(s.id)}
-                        className={`p-3 min-h-[44px] rounded-xl border text-left text-xs font-medium transition active:scale-[0.97] flex items-center justify-between gap-2 ${
+                        className={`p-3 min-h-[48px] rounded-2xl border text-left text-xs font-medium transition active:scale-[0.97] flex items-center justify-between gap-2 ${
                           selected
                             ? 'border-[#E0C097] bg-[#E0C097]/15 text-[#F2DAB5]'
                             : 'velvet-hairline bg-[#0b0a09] text-[#E0C097]/85'
@@ -610,35 +679,40 @@ export default function PlayerLiveHudPage({
               </div>
 
               <div className="grid grid-cols-3 gap-2">
-                {(['guilty', 'innocent', 'abstain'] as const).map((c) => (
+                {(
+                  [
+                    { choice: 'guilty', kbd: 'G' },
+                    { choice: 'innocent', kbd: 'I' },
+                    { choice: 'abstain', kbd: 'A' },
+                  ] as const
+                ).map(({ choice, kbd }) => (
                   <button
-                    key={c}
+                    key={choice}
                     type="button"
                     disabled={!nomineeId}
-                    onClick={() => handleCastVote(c)}
-                    className={`py-3.5 min-h-[46px] rounded-xl border font-display text-xs uppercase tracking-widest disabled:opacity-35 active:scale-[0.97] transition ${
-                      voteLocked === c
-                        ? c === 'guilty'
+                    onClick={() => handleCastVote(choice)}
+                    className={`py-3.5 min-h-[50px] rounded-2xl border font-display text-xs uppercase tracking-widest disabled:opacity-35 active:scale-[0.97] transition inline-flex items-center justify-center gap-1.5 ${
+                      voteLocked === choice
+                        ? choice === 'guilty'
                           ? 'bg-[#8F2426] border-[#b83235] text-[#F2DAB5]'
-                          : c === 'innocent'
+                          : choice === 'innocent'
                           ? 'bg-[#2D6A4F] border-[#429b73] text-[#F2DAB5]'
                           : 'bg-[#E0C097]/20 border-[#E0C097] text-[#F2DAB5]'
                         : 'velvet-hairline bg-[#0b0a09] text-[#E0C097] hover:border-[#E0C097]'
                     }`}
                   >
-                    {c}
+                    <span>{choice}</span>
+                    <kbd className="hidden md:inline-flex px-1.5 py-0.5 rounded bg-black/40 border border-white/15 text-[9px] font-mono text-[#A88B64]">
+                      {kbd}
+                    </kbd>
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-        {statusMsg && (
-          <p className="text-xs text-center text-[#86D3AE] font-medium">{statusMsg}</p>
-        )}
-
         {/* Private Dossier Inbox */}
-        <div className="velvet-card rounded-2xl p-5 space-y-3">
+        <div className="velvet-card rounded-3xl p-5 space-y-3">
           <div className="flex items-center gap-2">
             <Inbox className="w-4 h-4 text-[#E0C097]" />
             <h3 className="font-display text-sm tracking-[0.16em] text-[#F2DAB5]">
@@ -652,7 +726,7 @@ export default function PlayerLiveHudPage({
               {[...view.events].reverse().map((evt) => (
                 <div
                   key={evt.id}
-                  className={`p-3.5 rounded-xl border text-xs space-y-1 ${
+                  className={`p-3.5 rounded-2xl border text-xs space-y-1 ${
                     evt.visibility === 'private'
                       ? 'bg-[#2D6A4F]/15 border-[#2D6A4F]/50'
                       : evt.visibility === 'syndicate'
@@ -662,7 +736,7 @@ export default function PlayerLiveHudPage({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-[#F2DAB5]">{evt.title}</span>
-                    <span className="text-[10px] uppercase tracking-wider text-[#A88B64]">
+                    <span className="text-[10px] uppercase tracking-wider text-[#A88B64] tabular-nums">
                       R{evt.round} · {evt.visibility}
                     </span>
                   </div>
@@ -674,10 +748,10 @@ export default function PlayerLiveHudPage({
         </div>
 
         {/* Public Table Seats */}
-        <div className="velvet-card rounded-2xl p-5 space-y-3">
+        <div className="velvet-card rounded-3xl p-5 space-y-3">
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-[#E0C097]" />
-            <h3 className="font-display text-sm tracking-[0.16em] text-[#F2DAB5]">
+            <h3 className="font-display text-sm tracking-[0.16em] text-[#F2DAB5] tabular-nums">
               TABLE SEATS ({livingSeats.length} ALIVE / {view.seats.length})
             </h3>
           </div>
@@ -685,12 +759,12 @@ export default function PlayerLiveHudPage({
             {view.seats.map((s) => (
               <div
                 key={s.id}
-                className={`p-3 rounded-xl bg-[#0b0a09] border velvet-hairline text-xs ${
+                className={`p-3 rounded-2xl bg-[#0b0a09] border velvet-hairline text-xs ${
                   s.alive ? '' : 'opacity-55'
                 }`}
               >
                 <p
-                  className={`font-medium truncate ${
+                  className={`font-medium truncate tabular-nums ${
                     s.alive ? 'text-[#F2DAB5]' : 'line-through text-[#A88B64]'
                   }`}
                 >

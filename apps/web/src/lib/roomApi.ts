@@ -57,6 +57,22 @@ export interface AuthorizedPlayerView {
   }>;
 }
 
+// In-flight deduplication + client-side idempotency keys so a rapid double-tap never submits twice
+const inFlightRequests = new Map<string, Promise<unknown>>();
+
+function buildRequestFingerprint(payload: Record<string, unknown>): string {
+  const { idempotency_key: _ignored, ...rest } = payload;
+  void _ignored;
+  return JSON.stringify(rest);
+}
+
+function generateIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return crypto.randomUUID();
+  }
+  return `idem_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export async function callRoomApi<T = Record<string, unknown>>(
   payload: Record<string, unknown>
 ): Promise<T> {
@@ -64,12 +80,36 @@ export async function callRoomApi<T = Record<string, unknown>>(
   if (!supabase) {
     throw new Error('Supabase is not configured. Check apps/web/.env.local.');
   }
-  const { data, error } = await supabase.functions.invoke('room-api', { body: payload });
-  if (error) throw new Error(error.message || 'Room API request failed');
-  if (data && typeof data === 'object' && 'error' in data && data.error) {
-    throw new Error(String(data.error));
+
+  const fingerprint = buildRequestFingerprint(payload);
+  const existing = inFlightRequests.get(fingerprint);
+  if (existing) {
+    return existing as Promise<T>;
   }
-  return data as T;
+
+  const bodyWithKey = {
+    ...payload,
+    idempotency_key:
+      typeof payload.idempotency_key === 'string' && payload.idempotency_key
+        ? payload.idempotency_key
+        : generateIdempotencyKey(),
+  };
+
+  const requestPromise = (async () => {
+    const { data, error } = await supabase.functions.invoke('room-api', { body: bodyWithKey });
+    if (error) throw new Error(error.message || 'Room API request failed');
+    if (data && typeof data === 'object' && 'error' in data && data.error) {
+      throw new Error(String(data.error));
+    }
+    return data as T;
+  })();
+
+  inFlightRequests.set(fingerprint, requestPromise);
+  try {
+    return await requestPromise;
+  } finally {
+    inFlightRequests.delete(fingerprint);
+  }
 }
 
 export async function fetchAuthorizedPlayerView(
@@ -120,7 +160,28 @@ export async function broadcastRoomPing(roomCode: string): Promise<void> {
 
 // LocalStorage session persistence for full reconnect recovery
 const GUEST_KEY = (code: string) => `velvet_guest_${code.toUpperCase()}`;
+const SWR_VIEW_KEY = (code: string) => `velvet_swr_view_${code.toUpperCase()}`;
 const HOST_KEY = 'velvet_host_session';
+
+export function saveCachedPlayerView(roomCode: string, view: AuthorizedPlayerView) {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(SWR_VIEW_KEY(roomCode), JSON.stringify(view));
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+export function loadCachedPlayerView(roomCode: string): AuthorizedPlayerView | null {
+  if (typeof window === 'undefined') return null;
+  const raw = sessionStorage.getItem(SWR_VIEW_KEY(roomCode));
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as AuthorizedPlayerView;
+  } catch {
+    return null;
+  }
+}
 
 export function saveGuestSession(session: GuestSession) {
   if (typeof window === 'undefined') return;

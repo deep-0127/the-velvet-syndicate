@@ -2,7 +2,7 @@
 
 import { getRoleDef, ROLE_LIST, type Faction, type RoleId } from '@velvet/engine';
 import { ArrowLeft, ChevronDown, ChevronRight, HelpCircle, Search, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RoleEmblem } from './RoleEmblem';
 
 export type CodexTarget = RoleId | 'browse' | null;
@@ -82,15 +82,50 @@ export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModal
   });
   const [activeTerm, setActiveTerm] = useState<ActiveTermKey>(null);
 
+  // Swipe-to-dismiss mobile sheet state
+  const [dragY, setDragY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStartYRef = useRef<number | null>(null);
+  const dragStartTimeRef = useRef<number>(0);
+
   // Sync mobile screen state whenever modal opens or roleId changes
   useEffect(() => {
     setActiveTerm(null);
+    setDragY(0);
+    setIsDragging(false);
     if (roleId === 'browse') {
       setMobileView('list');
     } else if (roleId) {
       setMobileView('detail');
     }
   }, [roleId]);
+
+  // Predictive Back Gesture support on mobile: pressing browser/OS back from detail returns to Roles list
+  useEffect(() => {
+    if (!roleId) return;
+    const onPopState = () => {
+      if (mobileView === 'detail') {
+        setMobileView('list');
+      } else {
+        onClose();
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [roleId, mobileView, onClose]);
+
+  // Keyboard navigation (Esc to close)
+  useEffect(() => {
+    if (!roleId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [roleId, onClose]);
 
   if (!roleId) return null;
 
@@ -121,6 +156,42 @@ export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModal
       ? getDefenseExplanation(def.passiveDefense)
       : null;
 
+  const handleDragStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    dragStartYRef.current = e.clientY;
+    dragStartTimeRef.current = performance.now();
+    setIsDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handleDragMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDragging || dragStartYRef.current === null) return;
+    const delta = e.clientY - dragStartYRef.current;
+    // Rubber-band upward resistance, 1:1 downward pull
+    setDragY(delta > 0 ? delta : delta * 0.18);
+  };
+
+  const handleDragEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDragging || dragStartYRef.current === null) return;
+    const delta = e.clientY - dragStartYRef.current;
+    const elapsed = Math.max(1, performance.now() - dragStartTimeRef.current);
+    const velocity = delta / elapsed; // px/ms
+    setIsDragging(false);
+    dragStartYRef.current = null;
+    if (delta > 110 || (delta > 45 && velocity > 0.45)) {
+      onClose();
+    } else {
+      setDragY(0);
+    }
+  };
+
+  const handleOpenRoleDetail = (id: RoleId) => {
+    onSelectRole(id);
+    if (mobileView === 'list' && typeof window !== 'undefined') {
+      window.history.pushState({ tvsCodexDetail: id }, '');
+    }
+    setMobileView('detail');
+  };
+
   const roleListContent = (
     <div className="flex flex-col h-full min-h-0 overflow-hidden bg-[#100e0c]">
       <div className="p-3 sm:p-3.5 border-b velvet-hairline shrink-0 space-y-2">
@@ -130,7 +201,7 @@ export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModal
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Search all ${ROLE_LIST.length} roles...`}
-            className="w-full bg-[#0b0a09] border velvet-hairline rounded-xl pl-10 pr-3.5 py-2.5 text-sm md:text-xs text-[#E0C097] placeholder:text-[#A88B64]/55 focus:outline-none focus:border-[#E0C097]"
+            className="w-full bg-[#0b0a09] border velvet-hairline rounded-xl pl-10 pr-3.5 py-2.5 min-h-[44px] text-sm md:text-xs text-[#E0C097] placeholder:text-[#A88B64]/55 focus:outline-none focus:border-[#E0C097]"
           />
         </div>
         <p className="text-[10px] text-[#A88B64] tabular-nums px-0.5">
@@ -146,7 +217,7 @@ export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModal
               <button
                 type="button"
                 onClick={() => toggleFaction(group.id)}
-                className="w-full px-2.5 py-2 rounded-lg hover:bg-white/5 flex items-center justify-between border-b velvet-hairline/60 transition text-left"
+                className="w-full px-2.5 py-2.5 min-h-[44px] rounded-lg hover:bg-white/5 flex items-center justify-between border-b velvet-hairline/60 transition text-left"
               >
                 <span className="inline-flex items-center gap-2">
                   <span className={`w-2 h-2 rounded-full ${group.dotCls}`} />
@@ -172,11 +243,8 @@ export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModal
                       <button
                         key={r.id}
                         type="button"
-                        onClick={() => {
-                          onSelectRole(r.id);
-                          setMobileView('detail');
-                        }}
-                        className={`w-full flex items-center gap-3 px-3 py-2.5 md:py-2 rounded-xl text-left transition active:scale-[0.99] ${
+                        onClick={() => handleOpenRoleDetail(r.id)}
+                        className={`w-full flex items-center gap-3 px-3 py-2.5 min-h-[52px] md:min-h-[44px] rounded-xl text-left transition active:scale-[0.99] ${
                           isSelected
                             ? 'bg-[#E0C097]/15 border border-[#E0C097]/45 text-[#F2DAB5]'
                             : 'border border-transparent hover:bg-white/5 text-[#E0C097]/85'
@@ -193,7 +261,7 @@ export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModal
                             {r.tagline}
                           </p>
                         </div>
-                        <span className="text-[10px] uppercase tracking-wider text-[#A88B64] shrink-0">
+                        <span className="text-[10px] uppercase tracking-wider text-[#A88B64] tabular-nums shrink-0">
                           T{r.tier}
                         </span>
                         <ChevronRight className="w-4 h-4 text-[#A88B64]/60 md:hidden shrink-0" />
@@ -223,7 +291,7 @@ export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModal
             <button
               type="button"
               onClick={() => setActiveTerm((t) => (t === 'faction' ? null : 'faction'))}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] uppercase tracking-widest rounded-lg border transition hover:brightness-125 ${FACTION_BADGE[def.faction]}`}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-[10px] uppercase tracking-widest rounded-lg border transition hover:brightness-125 ${FACTION_BADGE[def.faction]}`}
               title="Tap to explain faction"
             >
               {def.faction}
@@ -232,7 +300,7 @@ export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModal
             <button
               type="button"
               onClick={() => setActiveTerm((t) => (t === 'tier' ? null : 'tier'))}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] uppercase tracking-widest rounded-lg border transition ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-[10px] uppercase tracking-widest rounded-lg border transition tabular-nums ${
                 activeTerm === 'tier'
                   ? 'border-[#E0C097] bg-[#E0C097]/15 text-[#E0C097]'
                   : 'velvet-hairline text-[#A88B64] hover:text-[#E0C097]'
@@ -246,7 +314,7 @@ export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModal
               <button
                 type="button"
                 onClick={() => setActiveTerm((t) => (t === 'defense' ? null : 'defense'))}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] uppercase tracking-widest rounded-lg border transition ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-[10px] uppercase tracking-widest rounded-lg border transition tabular-nums ${
                   activeTerm === 'defense'
                     ? 'border-[#86D3AE] bg-[#2D6A4F]/35 text-[#E0C097]'
                     : 'border-[#2D6A4F] bg-[#2D6A4F]/20 text-[#86D3AE] hover:brightness-125'
@@ -258,7 +326,7 @@ export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModal
               </button>
             )}
           </div>
-          <p className="font-serif-quote italic text-base sm:text-lg text-[#A88B64]">
+          <p className="font-serif-quote italic text-base sm:text-lg text-[#D6BE9B]">
             “{def.tagline}”
           </p>
         </div>
@@ -272,7 +340,7 @@ export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModal
             <button
               type="button"
               onClick={() => setActiveTerm(null)}
-              className="text-[11px] text-[#A88B64] hover:text-[#E0C097]"
+              className="text-[11px] text-[#A88B64] hover:text-[#E0C097] px-2 py-1"
             >
               Dismiss
             </button>
@@ -319,23 +387,44 @@ export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModal
       role="dialog"
       aria-modal="true"
       aria-label="Role Codex"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="velvet-card w-full max-w-5xl h-[94dvh] sm:h-[86vh] rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col">
+      <div
+        style={{
+          transform: dragY !== 0 ? `translateY(${dragY}px)` : undefined,
+          transition: isDragging ? 'none' : 'transform 260ms cubic-bezier(0.23, 1, 0.32, 1)',
+        }}
+        className="velvet-card w-full max-w-5xl h-[94dvh] sm:h-[86vh] rounded-t-3xl sm:rounded-2xl overflow-hidden flex flex-col"
+      >
+        {/* Mobile Swipe-to-Dismiss Drag Handle */}
+        <div
+          onPointerDown={handleDragStart}
+          onPointerMove={handleDragMove}
+          onPointerUp={handleDragEnd}
+          onPointerCancel={handleDragEnd}
+          className="sm:hidden flex items-center justify-center pt-2.5 pb-1 bg-[#141210] touch-none cursor-grab active:cursor-grabbing shrink-0"
+          aria-label="Swipe down to dismiss Role Codex"
+        >
+          <div className="w-11 h-1.5 rounded-full bg-[#A88B64]/45" />
+        </div>
+
         {/* Sticky Top Header — Shows Back to Roles Arrow on Mobile Detail View */}
-        <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b velvet-hairline bg-[#141210] shrink-0">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b velvet-hairline bg-[#141210] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             {mobileView === 'detail' && (
               <button
                 type="button"
                 onClick={() => setMobileView('list')}
-                className="md:hidden inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-[#0b0a09] border border-[#E0C097]/35 text-xs font-medium text-[#F2DAB5] active:scale-[0.97] transition shrink-0"
+                className="md:hidden inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-[#0b0a09] border border-[#E0C097]/35 text-xs font-medium text-[#F2DAB5] active:scale-[0.97] transition shrink-0"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Roles</span>
               </button>
             )}
             <div className="min-w-0">
-              <p className="text-[9px] sm:text-[10px] tracking-[0.24em] uppercase text-[#A88B64] truncate">
+              <p className="text-[9px] sm:text-[10px] tracking-[0.24em] uppercase text-[#A88B64] truncate tabular-nums">
                 ROLE CODEX · {ROLE_LIST.length} ROLES
               </p>
               <h2 className="font-display text-sm sm:text-lg tracking-wider text-[#F2DAB5] truncate">
@@ -344,14 +433,19 @@ export function RoleCodexModal({ roleId, onSelectRole, onClose }: RoleCodexModal
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 min-w-[38px] min-h-[38px] rounded-xl border velvet-hairline text-[#A88B64] hover:text-[#E0C097] hover:bg-white/5 flex items-center justify-center transition shrink-0"
-            aria-label="Close Role Codex"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <kbd className="hidden md:inline-flex px-2 py-0.5 rounded border velvet-hairline bg-[#080707] text-[10px] font-mono text-[#A88B64]">
+              ESC
+            </kbd>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 min-w-[44px] min-h-[44px] rounded-xl border velvet-hairline text-[#A88B64] hover:text-[#E0C097] hover:bg-white/5 flex items-center justify-center transition shrink-0"
+              aria-label="Close Role Codex"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Desktop Split Layout */}

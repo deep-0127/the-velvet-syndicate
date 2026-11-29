@@ -1,5 +1,40 @@
 @import "tailwindcss";
 
+/* Native MPA/App Router View Transitions */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: vtFadeOut 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+::view-transition-new(root) {
+  animation: vtFadeIn 320ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+
+@keyframes vtFadeOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.99);
+  }
+}
+
+@keyframes vtFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(1.01);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 :root {
   --obsidian: #070606;
   --obsidian-elevated: #110e0d;
@@ -11,6 +46,9 @@
   --crimson-bright: #b52d30;
   --sapphire: #3d6085;
   --emerald: #2d6a4f;
+  --radius-outer: 24px;
+  --radius-inner: 16px;
+  --radius-chip: 12px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
@@ -26,13 +64,21 @@
     color-scheme: dark;
     overflow-x: hidden;
   }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
 }
 
 .font-display {
   font-family: var(--font-cinzel), Georgia, serif;
+  text-wrap: balance;
 }
 
-.font-serif-quote {
+.font-serif-quote,
+.font-editorial {
   font-family: var(--font-cormorant), Georgia, serif;
 }
 
@@ -48,10 +94,10 @@
 .velvet-surface {
   background-color: #070606;
   background-image:
-    radial-gradient(ellipse 75% 42% at 50% -6%, rgba(224, 192, 151, 0.11), transparent 58%),
-    radial-gradient(ellipse 42% 65% at 0% 28%, rgba(143, 36, 38, 0.24), transparent 60%),
-    radial-gradient(ellipse 42% 65% at 100% 28%, rgba(143, 36, 38, 0.24), transparent 60%),
-    radial-gradient(circle at 50% 105%, rgba(143, 36, 38, 0.14), transparent 50%),
+    radial-gradient(ellipse 75% 42% at 50% -6%, rgba(224, 192, 151, 0.12), transparent 58%),
+    radial-gradient(ellipse 42% 65% at 0% 28%, rgba(143, 36, 38, 0.26), transparent 60%),
+    radial-gradient(ellipse 42% 65% at 100% 28%, rgba(143, 36, 38, 0.26), transparent 60%),
+    radial-gradient(circle at 50% 105%, rgba(143, 36, 38, 0.15), transparent 50%),
     linear-gradient(180deg, #100c0b 0%, #070606 45%, #050404 100%);
   background-attachment: fixed;
 }
@@ -59,14 +105,14 @@
 /* Dynamic Phase Atmospheres */
 .phase-night-ambient {
   background-image:
-    radial-gradient(ellipse 85% 45% at 50% 0%, rgba(143, 36, 38, 0.34), transparent 64%),
+    radial-gradient(ellipse 85% 45% at 50% 0%, rgba(143, 36, 38, 0.36), transparent 64%),
     radial-gradient(circle at 50% 100%, rgba(92, 16, 20, 0.28), transparent 55%),
     linear-gradient(180deg, #130809 0%, #070505 55%, #050404 100%);
 }
 
 .phase-dawn-ambient {
   background-image:
-    radial-gradient(ellipse 85% 45% at 50% 0%, rgba(224, 192, 151, 0.16), transparent 60%),
+    radial-gradient(ellipse 85% 45% at 50% 0%, rgba(224, 192, 151, 0.18), transparent 60%),
     radial-gradient(ellipse 50% 50% at 15% 40%, rgba(143, 36, 38, 0.16), transparent 60%),
     linear-gradient(180deg, #14100d 0%, #080706 55%, #060505 100%);
 }
@@ -74,36 +120,36 @@
 .phase-trial-ambient {
   background-image:
     radial-gradient(ellipse 75% 40% at 50% 0%, rgba(224, 192, 151, 0.14), transparent 58%),
-    radial-gradient(ellipse 65% 50% at 50% 95%, rgba(143, 36, 38, 0.25), transparent 62%),
+    radial-gradient(ellipse 65% 50% at 50% 95%, rgba(143, 36, 38, 0.26), transparent 62%),
     linear-gradient(180deg, #140e0c 0%, #080606 60%, #050404 100%);
 }
 
-/* Tactile Noir Cards with Specular Aged-Brass Top Edge */
+/* Tactile Noir Cards with Continuous Optical Corners & Specular Aged-Brass Top Edge */
 .velvet-card {
   background: linear-gradient(180deg, rgba(24, 19, 17, 0.94) 0%, rgba(14, 11, 10, 0.97) 100%);
   border: 1px solid rgba(168, 139, 100, 0.24);
   box-shadow:
-    inset 0 1px 0 rgba(243, 221, 187, 0.11),
+    inset 0 1px 0 rgba(243, 221, 187, 0.12),
     0 16px 40px rgba(0, 0, 0, 0.62);
 }
 
 .velvet-card-crimson {
   background:
-    radial-gradient(circle at top right, rgba(168, 43, 46, 0.24), transparent 60%),
+    radial-gradient(circle at top right, rgba(168, 43, 46, 0.26), transparent 60%),
     linear-gradient(180deg, rgba(28, 16, 16, 0.96) 0%, rgba(14, 10, 10, 0.98) 100%);
   border: 1px solid rgba(181, 45, 48, 0.44);
   box-shadow:
-    inset 0 1px 0 rgba(240, 154, 155, 0.16),
+    inset 0 1px 0 rgba(240, 154, 155, 0.18),
     0 18px 46px rgba(0, 0, 0, 0.68);
 }
 
 .velvet-card-gold {
   background:
-    radial-gradient(circle at top right, rgba(224, 192, 151, 0.16), transparent 60%),
+    radial-gradient(circle at top right, rgba(224, 192, 151, 0.18), transparent 60%),
     linear-gradient(180deg, rgba(27, 22, 17, 0.96) 0%, rgba(14, 11, 10, 0.98) 100%);
   border: 1px solid rgba(224, 192, 151, 0.36);
   box-shadow:
-    inset 0 1px 0 rgba(243, 221, 187, 0.18),
+    inset 0 1px 0 rgba(243, 221, 187, 0.2),
     0 18px 46px rgba(0, 0, 0, 0.68);
 }
 
@@ -122,11 +168,43 @@
 /* Candlelit Velvet Table Surface for Seating Ring */
 .velvet-table-surface {
   background:
-    radial-gradient(circle at 50% 50%, rgba(224, 192, 151, 0.11) 0%, rgba(143, 36, 38, 0.08) 42%, rgba(7, 6, 6, 0.98) 76%);
+    radial-gradient(circle at 50% 50%, rgba(224, 192, 151, 0.12) 0%, rgba(143, 36, 38, 0.1) 42%, rgba(7, 6, 6, 0.98) 76%);
 }
 
 .velvet-hairline {
   border-color: rgba(168, 139, 100, 0.22);
+}
+
+/* Warm Obsidian-Gold Skeleton Shimmer (Replaces Spinners) */
+@keyframes noirShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.noir-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(24, 19, 17, 0.9) 20%,
+    rgba(224, 192, 151, 0.12) 50%,
+    rgba(24, 19, 17, 0.9) 80%
+  );
+  background-size: 200% 100%;
+  animation: noirShimmer 1.6s linear infinite;
+}
+
+/* Safe Triangle Hover Bridge for Desktop Submenus & Popovers */
+.safe-triangle-bridge {
+  position: relative;
+}
+.safe-triangle-bridge::before {
+  content: '';
+  position: absolute;
+  inset: -14px -18px;
+  z-index: -1;
 }
 
 /* Tactile Press & Ambient Animations */
@@ -160,12 +238,21 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-seal-pulse,
-  .animate-reveal-pop {
+  .animate-reveal-pop,
+  .noir-shimmer {
+    animation: none;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
     animation: none;
   }
 }
 
 /* Mobile Safe-Area & Scrollbar Utilities */
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }

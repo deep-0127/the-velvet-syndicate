@@ -15,6 +15,7 @@ import {
 } from '@/lib/rostersSync';
 import { claimTabletopHandoff } from '@/lib/tabletopSync';
 import { AuthRosterBar } from './AuthRosterBar';
+import { useUndoToast } from './UndoToastProvider';
 import {
   AlertCircle,
   ArrowDown,
@@ -52,6 +53,7 @@ export function LobbyStep() {
     restoreTransferredGame,
   } = useVelvetStore();
 
+  const { showToast } = useUndoToast();
   const [newName, setNewName] = useState('');
   const [bulkInput, setBulkInput] = useState('');
   const [rosterName, setRosterName] = useState('');
@@ -222,10 +224,17 @@ export function LobbyStep() {
                 <button
                   type="button"
                   onClick={() => {
+                    const snapshot = [...playerNames];
                     clearPlayers();
                     setFeedback(null);
+                    showToast({
+                      id: 'lobby-clear-all',
+                      tone: 'crimson',
+                      message: `Cleared ${snapshot.length} guests from the table`,
+                      onUndo: () => addPlayersBulk(snapshot),
+                    });
                   }}
-                  className="text-[11px] text-[#A88B64] hover:text-[#F09A9B] underline underline-offset-4"
+                  className="text-[11px] text-[#A88B64] hover:text-[#F09A9B] underline underline-offset-4 py-1 px-1"
                 >
                   Clear All
                 </button>
@@ -415,8 +424,16 @@ export function LobbyStep() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => removePlayer(idx)}
-                      className="p-1.5 rounded text-[#A88B64] hover:text-[#F09A9B]"
+                      onClick={() => {
+                        removePlayer(idx);
+                        showToast({
+                          id: `remove-${name}`,
+                          tone: 'gold',
+                          message: `Removed ${name} from Seat ${idx + 1}`,
+                          onUndo: () => addPlayer(name),
+                        });
+                      }}
+                      className="p-2 min-w-[38px] min-h-[38px] rounded-lg text-[#A88B64] hover:text-[#F09A9B] flex items-center justify-center"
                       aria-label={`Remove ${name}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
