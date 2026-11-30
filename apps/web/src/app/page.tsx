@@ -2,7 +2,6 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -12,6 +11,7 @@ import { RoleCodexModal, type CodexTarget } from '@/components/RoleCodexModal';
 import { IssueReporterModal } from '@/components/IssueReporterModal';
 import { HostAuthPanel } from '@/components/HostAuthPanel';
 import { openCommandMenu } from '@/components/CommandMenu';
+import { TvsScrollAssemblyHero } from '@/components/TvsScrollAssemblyHero';
 import { VELVET_CREST_BLUR } from '@/lib/blurPlaceholders';
 import {
   ArrowRight,
@@ -135,59 +135,12 @@ const TAROT_ROLES: Array<{
 ];
 
 export default function LandingPage() {
-  const router = useRouter();
   const [codexTarget, setCodexTarget] = useState<CodexTarget>(null);
   const [issueOpen, setIssueOpen] = useState(false);
   const [roleFilter, setRoleFilter] = useState<'all' | Faction>('all');
-  const [codeDigits, setCodeDigits] = useState(['', '', '', '']);
-  const codeRefs = useRef<Array<HTMLInputElement | null>>([]);
   const pageRef = useRef<HTMLDivElement>(null);
 
-  const handleHeroCodeChange = (idx: number, raw: string) => {
-    const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (!clean) {
-      setCodeDigits((prev) => {
-        const next = [...prev];
-        next[idx] = '';
-        return next;
-      });
-      return;
-    }
-    if (clean.length > 1) {
-      const chars = clean.slice(0, 4).split('');
-      setCodeDigits([chars[0] ?? '', chars[1] ?? '', chars[2] ?? '', chars[3] ?? '']);
-      codeRefs.current[Math.min(3, chars.length)]?.focus();
-      return;
-    }
-    setCodeDigits((prev) => {
-      const next = [...prev];
-      next[idx] = clean[0] ?? '';
-      return next;
-    });
-    if (idx < 3) codeRefs.current[idx + 1]?.focus();
-  };
-
-  const handleHeroCodeKeyDown = (idx: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !codeDigits[idx] && idx > 0) {
-      e.preventDefault();
-      setCodeDigits((prev) => {
-        const next = [...prev];
-        next[idx - 1] = '';
-        return next;
-      });
-      codeRefs.current[idx - 1]?.focus();
-    } else if (e.key === 'Enter') {
-      const joined = codeDigits.join('');
-      router.push(joined.length === 4 ? `/join/${joined}` : '/join');
-    }
-  };
-
-  const handleHeroJoinSubmit = () => {
-    const joined = codeDigits.join('');
-    router.push(joined.length === 4 ? `/join/${joined}` : '/join');
-  };
-
-  // Safe GSAP ScrollTrigger Choreography (guarded against reduced-motion & React Strict Mode)
+  // Safe GSAP ScrollTrigger reveals for sections below the pinned TVS hero
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -196,29 +149,6 @@ export default function LandingPage() {
     try {
       gsap.registerPlugin(ScrollTrigger);
       ctx = gsap.context(() => {
-        gsap.from('.hero-stagger', {
-          y: 22,
-          opacity: 0,
-          duration: 0.65,
-          stagger: 0.08,
-          ease: 'power3.out',
-          overwrite: 'auto',
-          clearProps: 'transform,opacity',
-        });
-
-        gsap.to('.hero-spotlight', {
-          y: 44,
-          scale: 1.15,
-          opacity: 0.35,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '.hero-section',
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 1,
-          },
-        });
-
         ScrollTrigger.batch('.reveal-card', {
           start: 'top 88%',
           interval: 0.08,
@@ -254,14 +184,14 @@ export default function LandingPage() {
 
   return (
     <div ref={pageRef} className="min-h-screen flex flex-col bg-[#171212] text-[#EAE0E0]">
-      {/* Sticky Obsidian & Brass Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-[#110D0D]/92 backdrop-blur-xl border-b border-[#E8C08C]/15 pt-safe">
-        <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-full overflow-hidden ring-1 ring-[#E8C08C]/45 shrink-0">
+      {/* Minimal Floating Top Bar — Official TVS Crest Mark ONLY (No Duplicate Title) */}
+      <header className="fixed top-0 left-0 right-0 z-40 bg-[#110D0D]/80 backdrop-blur-xl border-b border-[#E8C08C]/12 pt-safe">
+        <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+          <Link href="/" className="flex items-center gap-2.5 shrink-0 group" aria-label="TVS Home">
+            <div className="w-9 h-9 rounded-full overflow-hidden ring-1 ring-[#E8C08C]/50 group-hover:ring-[#E8C08C] transition shadow-md">
               <Image
                 src="/logo.png"
-                alt="The Velvet Syndicate"
+                alt="TVS Crest"
                 width={36}
                 height={36}
                 placeholder="blur"
@@ -269,15 +199,10 @@ export default function LandingPage() {
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="min-w-0">
-              <p className="font-display text-sm sm:text-base tracking-[0.16em] text-[#EAE0E0] uppercase truncate leading-none">
-                THE VELVET SYNDICATE
-              </p>
-              <p className="hidden sm:block font-mono-code text-[9px] uppercase tracking-[0.22em] text-[#E8C08C]/85 mt-1">
-                SOCIAL DEDUCTION PARLOR
-              </p>
-            </div>
-          </div>
+            <span className="font-display text-sm tracking-[0.28em] text-[#E8C08C] uppercase">
+              TVS
+            </span>
+          </Link>
 
           <nav className="hidden lg:flex items-center gap-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#DEBFBD]">
             <a href="#story" className="hover:text-[#EAE0E0] transition">
@@ -313,11 +238,18 @@ export default function LandingPage() {
               <span>Codex</span>
             </button>
             <Link
+              href="/join"
+              prefetch
+              className="hidden sm:inline-flex items-center justify-center px-3.5 py-2 min-h-[44px] rounded-lg bg-[#231E1E] hover:bg-[#2E2929] text-[#EAE0E0] text-xs font-medium transition"
+            >
+              Join
+            </Link>
+            <Link
               href="/grimoire"
               prefetch
-              className="hidden sm:inline-flex items-center justify-center px-4 py-2 min-h-[44px] rounded-full bg-[#7E191B] hover:bg-[#961F22] text-[#FFDDB3] text-[11px] font-semibold uppercase tracking-[0.16em] shadow-[0_0_18px_rgba(126,25,27,0.55)] active:scale-95 transition"
+              className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] rounded-full bg-[#7E191B] hover:bg-[#961F22] text-[#FFDDB3] text-[11px] font-semibold uppercase tracking-[0.16em] shadow-[0_0_18px_rgba(126,25,27,0.55)] active:scale-95 transition"
             >
-              Host a Game
+              Host
             </Link>
             <button
               type="button"
@@ -332,101 +264,8 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1 w-full">
-        {/* ── SECTION 1: CINEMA-POSTER HERO WITH INLINE 4-BOX ROOM JOIN ── */}
-        <section className="hero-section relative w-full overflow-hidden bg-[#110D0D] pt-12 sm:pt-16 pb-16 sm:pb-20">
-          <div className="hero-spotlight pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_22%,rgba(232,192,140,0.14)_0%,rgba(126,25,27,0.28)_44%,rgba(17,13,13,0.96)_78%)]" />
-
-          <div className="pointer-events-none absolute top-8 left-8 opacity-30 hidden md:block text-[#E8C08C]">
-            <svg width="56" height="56" viewBox="0 0 68 68" fill="none">
-              <path d="M2 2H66V12H12V66H2V2Z" stroke="currentColor" strokeWidth="1.4" />
-            </svg>
-          </div>
-          <div className="pointer-events-none absolute top-8 right-8 opacity-30 hidden md:block text-[#E8C08C]">
-            <svg width="56" height="56" viewBox="0 0 68 68" fill="none" className="rotate-90">
-              <path d="M2 2H66V12H12V66H2V2Z" stroke="currentColor" strokeWidth="1.4" />
-            </svg>
-          </div>
-
-          <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center text-center">
-            <div className="hero-stagger relative mb-6">
-              <div className="absolute -inset-5 rounded-full bg-gradient-to-r from-[#E8C08C]/20 via-[#7E191B]/45 to-[#E8C08C]/20 blur-xl opacity-75 pointer-events-none" />
-              <div className="relative p-1.5 rounded-full bg-[#2E2929] shadow-[0_14px_40px_rgba(0,0,0,0.85)]">
-                <div className="p-1 rounded-full bg-[#110D0D]">
-                  <Image
-                    src="/logo.png"
-                    alt="The Velvet Syndicate Crest"
-                    width={132}
-                    height={132}
-                    priority
-                    placeholder="blur"
-                    blurDataURL={VELVET_CREST_BLUR}
-                    className="w-24 h-24 sm:w-32 sm:h-32 rounded-full object-cover"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="hero-stagger inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#231E1E] text-[#E8C08C] font-mono-code text-[10px] sm:text-[11px] uppercase tracking-[0.2em] tabular-nums mb-5 shadow-md">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#FFB3AE] animate-pulse" />
-              <span>4–20 GUESTS · 39 SECRET ROLES · ZERO PLAYER SIGNUP</span>
-            </div>
-
-            <h1 className="hero-stagger font-display text-4xl sm:text-6xl lg:text-7xl font-bold uppercase tracking-[0.14em] text-[#EAE0E0] leading-[1.04] drop-shadow-[0_10px_28px_rgba(0,0,0,0.85)]">
-              THE VELVET SYNDICATE
-            </h1>
-
-            <p className="hero-stagger font-serif-quote italic text-xl sm:text-2xl text-[#DEBFBD] max-w-2xl mt-4 mb-8 leading-relaxed">
-              “Every seat at the table holds a secret. Every whisper carries weight. Every alibi has
-              a crack.”
-            </p>
-
-            {/* Dual Hero Action Row: Crimson Wax Seal Host + Inline 4-Letter Room Code */}
-            <div className="hero-stagger w-full flex flex-col sm:flex-row items-center justify-center gap-3.5">
-              <Link
-                href="/grimoire"
-                prefetch
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-4 min-h-[54px] rounded-full bg-[#7E191B] hover:bg-[#961F22] text-[#FFDDB3] text-xs font-semibold uppercase tracking-[0.2em] shadow-[0_10px_34px_rgba(126,25,27,0.65)] active:scale-[0.98] transition"
-              >
-                <Flame className="w-4 h-4 text-[#E8C08C]" />
-                <span>Host a Parlor</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-
-              <div className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#231E1E] px-3.5 py-2 rounded-full shadow-inner">
-                <span className="font-mono-code text-[11px] uppercase tracking-widest text-[#E8C08C] pl-1">
-                  JOIN:
-                </span>
-                <div className="flex items-center gap-1.5">
-                  {codeDigits.map((ch, idx) => (
-                    <input
-                      key={idx}
-                      ref={(el) => {
-                        codeRefs.current[idx] = el;
-                      }}
-                      type="text"
-                      maxLength={4}
-                      autoComplete={idx === 0 ? 'one-time-code' : 'off'}
-                      autoCapitalize="characters"
-                      aria-label={`Room code character ${idx + 1}`}
-                      placeholder={['V', 'L', 'V', 'T'][idx]}
-                      value={ch}
-                      onChange={(e) => handleHeroCodeChange(idx, e.target.value)}
-                      onKeyDown={(e) => handleHeroCodeKeyDown(idx, e)}
-                      className="w-9 h-10 text-center font-mono-code text-base font-bold uppercase bg-[#110D0D] text-[#E8C08C] placeholder:text-[#A68A88]/30 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#E8C08C]"
-                    />
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={handleHeroJoinSubmit}
-                  className="px-4 py-2 min-h-[40px] rounded-full bg-[#E8C08C] hover:bg-[#FFDDB3] text-[#291800] text-[11px] font-semibold uppercase tracking-wider active:scale-95 transition"
-                >
-                  Enter
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* ── SECTION 1: 3D FLOATING PARLOR + SCROLL-FORGED TVS SIGNET (DAGGER -> GUNS -> SNAKE -> CREST) ── */}
+        <TvsScrollAssemblyHero />
 
         {/* ── SECTION 2: BUILT FOR PARTY ORGANIZERS, HOSTS & LARGE GROUPS ── */}
         <section className="w-full bg-[#1F1A1A] py-14 sm:py-16">
