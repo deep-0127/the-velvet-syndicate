@@ -171,7 +171,7 @@ export function JoinRoomForm({ initialCode = '' }: { initialCode?: string }) {
               PRIVATE INVITATION · ZERO SIGNUP
             </p>
             <h1 className="font-display text-2xl sm:text-3xl tracking-[0.14em] text-[#F2DAB5]">
-              ENTER THE PARLOR
+              ENTER THE LOUNGE
             </h1>
             <p className="font-serif-quote italic text-base sm:text-lg text-[#D6BE9B]">
               “Your seat awaits. Keep your dossier veiled.”

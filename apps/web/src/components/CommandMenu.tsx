@@ -41,8 +41,8 @@ export function CommandMenu() {
       {
         id: 'nav-home',
         group: 'Navigation',
-        title: 'The Velvet Parlor (Home)',
-        subtitle: 'Return to the theatrical landing stage',
+        title: 'The Velvet Syndicate (Home)',
+        subtitle: 'Return to the main stage',
         keywords: 'home landing start lobby',
         href: '/',
       },
@@ -199,7 +199,7 @@ export function CommandMenu() {
             <div className="max-h-[58vh] overflow-y-auto p-2 space-y-1">
               {filtered.length === 0 ? (
                 <p className="py-10 text-center text-xs text-[#A88B64]">
-                  No parlor screens or dossiers match “{query}”.
+                  No screens or roles match “{query}”.
                 </p>
               ) : (
                 filtered.map((item, idx) => {
@@ -258,7 +258,7 @@ export function CommandMenu() {
             <div className="hidden sm:flex items-center justify-between px-4 py-2.5 border-t velvet-hairline bg-[#0b0a09] text-[10px] text-[#A88B64]">
               <span className="inline-flex items-center gap-1.5">
                 <Command className="w-3 h-3 text-[#E0C097]" />
-                Quick Parlor Search · {ROLE_LIST.length} Roles Indexed
+                Quick Search · {ROLE_LIST.length} Roles Indexed
               </span>
               <span className="tabular-nums">↑↓ Navigate · ↵ Open · Esc Close</span>
             </div>

@@ -70,7 +70,8 @@ export function TvsScrollAssemblyHero() {
     window.scrollTo({ top: Math.max(0, endY), behavior: 'smooth' });
   };
 
-  // GSAP ScrollTrigger Pinned Sequence: T (Dagger) -> V (Twin Guns) -> S (Coiled Snake) -> Official TVS Crest
+  // GSAP ScrollTrigger Pinned Sequence assembling the ACTUAL /logo.png:
+  // Beat 1: Dagger (T) -> Beat 2: Twin Revolvers (V) -> Beat 3: Coiled Snake (S) -> Beat 4: Full Logo & Council Reveal
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -105,65 +106,60 @@ export function TvsScrollAssemblyHero() {
         });
 
         // Initial states
-        gsap.set('.tvs-dagger', { y: -150, opacity: 0, scale: 0.85, rotateX: 35 });
-        gsap.set('.tvs-gun-left', { x: -160, y: 40, opacity: 0, rotate: -22 });
-        gsap.set('.tvs-gun-right', { x: 160, y: 40, opacity: 0, rotate: 22 });
-        gsap.set('.tvs-snake-path', { strokeDasharray: 900, strokeDashoffset: 900, opacity: 0 });
-        gsap.set('.tvs-snake-head', { opacity: 0, scale: 0.5, transformOrigin: 'center center' });
-        gsap.set('.tvs-crest-final', { opacity: 0, scale: 0.82 });
-        gsap.set('.tvs-final-reveal', { opacity: 0, y: 26, pointerEvents: 'none' });
-        gsap.set('.tvs-beat-1, .tvs-beat-2, .tvs-beat-3', { opacity: 0, y: 18 });
+        gsap.set('.tvs-layer-dagger', { y: -130, opacity: 0, scale: 0.92 });
+        gsap.set('.tvs-layer-gun-left', { x: -130, y: 30, opacity: 0, rotate: -14 });
+        gsap.set('.tvs-layer-gun-right', { x: 130, y: 30, opacity: 0, rotate: 14 });
+        gsap.set('.tvs-snake-mask-stroke', { strokeDasharray: 1400, strokeDashoffset: 1400 });
+        gsap.set('.tvs-layer-snake', { opacity: 0 });
+        gsap.set('.tvs-crest-final', { opacity: 0, scale: 0.96 });
+        gsap.set('.tvs-final-reveal', { opacity: 0, y: 24, pointerEvents: 'none' });
+        gsap.set('.tvs-beat-1, .tvs-beat-2, .tvs-beat-3', { opacity: 0, y: 16 });
 
-        // 0.00 -> 0.12: Fade out opening hook + part crimson velvet curtains slightly
+        // 0.00 -> 0.12: Fade out opening hook + part crimson velvet curtains
         tl.to('.tvs-opening-hook', { opacity: 0, y: -24, duration: 0.12, ease: 'power2.in' }, 0)
-          .to('.tvs-curtain-left', { xPercent: -18, duration: 0.95, ease: 'none' }, 0)
-          .to('.tvs-curtain-right', { xPercent: 18, duration: 0.95, ease: 'none' }, 0)
+          .to('.tvs-curtain-left', { xPercent: -22, duration: 0.95, ease: 'none' }, 0)
+          .to('.tvs-curtain-right', { xPercent: 22, duration: 0.95, ease: 'none' }, 0)
 
-          // 0.08 -> 0.34: BEAT 1 — T (THE STILETTO DAGGER) descends from cold betrayal
+          // 0.08 -> 0.34: BEAT 1 — T (THE DAGGER from logo.png) descends
           .to(
-            '.tvs-dagger',
-            { y: 0, opacity: 1, scale: 1, rotateX: 0, duration: 0.24, ease: 'power3.out' },
+            '.tvs-layer-dagger',
+            { y: 0, opacity: 1, scale: 1, duration: 0.24, ease: 'power3.out' },
             0.08
           )
           .to('.tvs-beat-1', { opacity: 1, y: 0, duration: 0.12, ease: 'power2.out' }, 0.12)
           .to('.tvs-beat-1', { opacity: 0, y: -12, duration: 0.08, ease: 'power2.in' }, 0.34)
 
-          // 0.34 -> 0.62: BEAT 2 — V (THE TWIN REVOLVERS) sweep in from left & right crossfire
+          // 0.34 -> 0.62: BEAT 2 — V (THE TWIN REVOLVERS from logo.png) sweep in from both sides
           .to(
-            '.tvs-gun-left',
+            '.tvs-layer-gun-left',
             { x: 0, y: 0, opacity: 1, rotate: 0, duration: 0.24, ease: 'power3.out' },
             0.35
           )
           .to(
-            '.tvs-gun-right',
+            '.tvs-layer-gun-right',
             { x: 0, y: 0, opacity: 1, rotate: 0, duration: 0.24, ease: 'power3.out' },
             0.35
           )
           .to('.tvs-beat-2', { opacity: 1, y: 0, duration: 0.12, ease: 'power2.out' }, 0.4)
           .to('.tvs-beat-2', { opacity: 0, y: -12, duration: 0.08, ease: 'power2.in' }, 0.62)
 
-          // 0.62 -> 0.84: BEAT 3 — S (THE COILED SERPENT) uncoils & draws through the dagger & guns
+          // 0.62 -> 0.84: BEAT 3 — S (THE COILED SERPENT from logo.png) uncoils & reveals
+          .to('.tvs-layer-snake', { opacity: 1, duration: 0.04 }, 0.62)
           .to(
-            '.tvs-snake-path',
-            { strokeDashoffset: 0, opacity: 1, duration: 0.22, ease: 'power2.inOut' },
+            '.tvs-snake-mask-stroke',
+            { strokeDashoffset: 0, duration: 0.22, ease: 'power2.inOut' },
             0.62
-          )
-          .to(
-            '.tvs-snake-head',
-            { opacity: 1, scale: 1, duration: 0.1, ease: 'back.out(1.7)' },
-            0.76
           )
           .to('.tvs-beat-3', { opacity: 1, y: 0, duration: 0.1, ease: 'power2.out' }, 0.66)
           .to('.tvs-beat-3', { opacity: 0, y: -12, duration: 0.07, ease: 'power2.in' }, 0.83)
 
-          // 0.84 -> 1.00: BEAT 4 — THE SIGNET IGNITES INTO THE OFFICIAL TVS CREST + TITLE + CTAs
-          .to('.tvs-forge-flash', { opacity: 0.85, scale: 1.35, duration: 0.08 }, 0.83)
-          .to('.tvs-forge-flash', { opacity: 0, scale: 1.65, duration: 0.12 }, 0.91)
-          .to('.tvs-vector-assembly', { opacity: 0, scale: 1.08, duration: 0.12 }, 0.85)
+          // 0.84 -> 1.00: BEAT 4 — FULL OFFICIAL LOGO SCENE ILLUMINATES + TITLE & CTAs
+          .to('.tvs-forge-flash', { opacity: 0.75, scale: 1.3, duration: 0.08 }, 0.83)
+          .to('.tvs-forge-flash', { opacity: 0, scale: 1.6, duration: 0.12 }, 0.91)
           .to(
             '.tvs-crest-final',
-            { opacity: 1, scale: 1, duration: 0.15, ease: 'power3.out' },
-            0.85
+            { opacity: 1, scale: 1, duration: 0.16, ease: 'power2.out' },
+            0.84
           )
           .to(
             '.tvs-final-reveal',
@@ -184,12 +180,12 @@ export function TvsScrollAssemblyHero() {
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ rx: -ny * 18, ry: nx * 18 });
+    setTilt({ rx: -ny * 16, ry: nx * 16 });
   };
 
   return (
     <div ref={wrapperRef} className="relative w-full">
-      <section className="tvs-pin-stage relative w-full h-[100dvh] min-h-[620px] overflow-hidden bg-[#0E0A0A] flex flex-col items-center justify-center px-4">
+      <section className="tvs-pin-stage relative w-full h-[100dvh] min-h-[640px] overflow-hidden bg-[#0E0A0A] flex flex-col items-center justify-center px-4">
         {/* 1. Living Three.js 3D Floating Cards & Candlelight Embers */}
         <NoirThreeCanvas scrollProgressRef={scrollProgressRef} />
 
@@ -236,17 +232,17 @@ export function TvsScrollAssemblyHero() {
           })}
         </div>
 
-        {/* 4. OPENING FRAME HOOK (Visible at 0% scroll — pulls user straight in) */}
+        {/* 4. OPENING FRAME HOOK */}
         <div className="tvs-opening-hook absolute inset-0 z-10 flex flex-col items-center justify-center text-center px-6 pointer-events-none">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#1F1A1A]/85 text-[#E8C08C] font-mono-code text-[10px] uppercase tracking-[0.24em] mb-5">
             <span className="w-1.5 h-1.5 rounded-full bg-[#FFB3AE] animate-pulse" />
-            <span>4–20 GUESTS · 39 ROLES · ZERO SIGNUP</span>
+            <span>A GAME OF DECEIT · DECADENCE · DISTRUST</span>
           </div>
           <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-semibold tracking-[0.08em] text-[#EAE0E0] max-w-3xl leading-tight">
             Someone at this table is lying.
           </h2>
           <p className="font-serif-quote italic text-lg sm:text-2xl text-[#DEBFBD] mt-3 max-w-xl">
-            Cold killings. Sharp allegations. Dark twists. Scroll to forge the signet.
+            Cold killings. Sharp allegations. Dark twists. Scroll to forge the crest.
           </p>
           <div className="mt-10 flex flex-col items-center gap-3 pointer-events-auto">
             <span className="inline-flex items-center gap-2 font-mono-code text-[11px] uppercase tracking-[0.26em] text-[#E8C08C] animate-bounce">
@@ -262,13 +258,13 @@ export function TvsScrollAssemblyHero() {
           </div>
         </div>
 
-        {/* 5. CENTER STAGE: T (DAGGER) + V (TWIN GUNS) + S (COILED SNAKE) -> OFFICIAL TVS CREST */}
+        {/* 5. CENTER STAGE: ACTUAL /logo.png LAYERED PIECE-BY-PIECE (DAGGER -> GUNS -> SNAKE -> FULL COUNCIL) */}
         <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-4xl">
           <div
             onPointerMove={handleCrestPointerMove}
             onPointerLeave={() => setTilt({ rx: 0, ry: 0 })}
             style={{ perspective: '900px' }}
-            className="relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center"
+            className="relative w-64 h-64 sm:w-80 sm:h-80 flex items-center justify-center"
           >
             {/* Forge Ignition Flash */}
             <div
@@ -276,116 +272,119 @@ export function TvsScrollAssemblyHero() {
               className="tvs-forge-flash pointer-events-none absolute inset-4 rounded-full bg-[radial-gradient(circle,rgba(255,221,179,0.85)_0%,rgba(126,25,27,0.45)_55%,transparent_75%)] opacity-0 blur-2xl"
             />
 
-            {/* Assembling Metallic Vector TVS Emblem (T = Dagger, V = Two Guns, S = Coiled Snake) */}
-            <svg
-              viewBox="0 0 320 320"
-              className="tvs-vector-assembly absolute inset-0 w-full h-full overflow-visible drop-shadow-[0_14px_34px_rgba(0,0,0,0.85)]"
-              fill="none"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id="tvsGold" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#FFF0CF" />
-                  <stop offset="45%" stopColor="#E8C08C" />
-                  <stop offset="100%" stopColor="#8F6735" />
-                </linearGradient>
-                <linearGradient id="tvsSteel" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#D6C6B4" />
-                  <stop offset="50%" stopColor="#6A584C" />
-                  <stop offset="100%" stopColor="#2A201D" />
-                </linearGradient>
-                <linearGradient id="tvsCrimson" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#C92A2E" />
-                  <stop offset="100%" stopColor="#5C0D10" />
-                </linearGradient>
-              </defs>
-
-              {/* BEAT 2: V — TWIN SYMMETRICAL REVOLVERS */}
-              <g className="tvs-gun-left">
-                {/* Left Revolver angled down-right to form left arm of V */}
-                <g transform="translate(160 175) rotate(-32) translate(-160 -175)">
-                  {/* Barrel */}
-                  <rect x="64" y="132" width="104" height="16" rx="2" fill="url(#tvsSteel)" stroke="url(#tvsGold)" strokeWidth="1.5" />
-                  <rect x="72" y="126" width="84" height="6" rx="1" fill="url(#tvsGold)" />
-                  {/* Cylinder */}
-                  <rect x="148" y="148" width="32" height="24" rx="4" fill="#231B1A" stroke="url(#tvsGold)" strokeWidth="1.8" />
-                  <line x1="156" y1="150" x2="156" y2="170" stroke="url(#tvsGold)" strokeWidth="1" opacity="0.6" />
-                  <line x1="164" y1="150" x2="164" y2="170" stroke="url(#tvsGold)" strokeWidth="1" opacity="0.6" />
-                  <line x1="172" y1="150" x2="172" y2="170" stroke="url(#tvsGold)" strokeWidth="1" opacity="0.6" />
-                  {/* Grip & Trigger Guard */}
-                  <path d="M174 166 L202 208 C206 214 198 224 188 220 L166 196 Z" fill="url(#tvsCrimson)" stroke="url(#tvsGold)" strokeWidth="1.6" />
-                  <circle cx="154" cy="182" r="10" stroke="url(#tvsGold)" strokeWidth="1.8" />
-                </g>
-              </g>
-
-              <g className="tvs-gun-right">
-                {/* Right Revolver mirrored to form right arm of V */}
-                <g transform="translate(320 0) scale(-1 1)">
-                  <g transform="translate(160 175) rotate(-32) translate(-160 -175)">
-                    <rect x="64" y="132" width="104" height="16" rx="2" fill="url(#tvsSteel)" stroke="url(#tvsGold)" strokeWidth="1.5" />
-                    <rect x="72" y="126" width="84" height="6" rx="1" fill="url(#tvsGold)" />
-                    <rect x="148" y="148" width="32" height="24" rx="4" fill="#231B1A" stroke="url(#tvsGold)" strokeWidth="1.8" />
-                    <line x1="156" y1="150" x2="156" y2="170" stroke="url(#tvsGold)" strokeWidth="1" opacity="0.6" />
-                    <line x1="164" y1="150" x2="164" y2="170" stroke="url(#tvsGold)" strokeWidth="1" opacity="0.6" />
-                    <line x1="172" y1="150" x2="172" y2="170" stroke="url(#tvsGold)" strokeWidth="1" opacity="0.6" />
-                    <path d="M174 166 L202 208 C206 214 198 224 188 220 L166 196 Z" fill="url(#tvsCrimson)" stroke="url(#tvsGold)" strokeWidth="1.6" />
-                    <circle cx="154" cy="182" r="10" stroke="url(#tvsGold)" strokeWidth="1.8" />
-                  </g>
-                </g>
-              </g>
-
-              {/* BEAT 1: T — THE GOLD STILETTO DAGGER */}
-              <g className="tvs-dagger">
-                {/* Pommel & Grip */}
-                <circle cx="160" cy="34" r="9" fill="url(#tvsCrimson)" stroke="url(#tvsGold)" strokeWidth="2" />
-                <rect x="153" y="43" width="14" height="36" rx="3" fill="#241918" stroke="url(#tvsGold)" strokeWidth="1.6" />
-                {/* Crossguard forming the top bar of T */}
-                <path d="M104 79 Q160 72 216 79 L210 90 Q160 85 110 90 Z" fill="url(#tvsGold)" />
-                <circle cx="160" cy="83" r="5" fill="url(#tvsCrimson)" />
-                {/* Stiletto Blade forming the vertical spine of T */}
-                <path d="M148 90 L172 90 L165 268 L160 296 L155 268 Z" fill="url(#tvsGold)" />
-                <path d="M160 90 L172 90 L165 268 L160 296 Z" fill="#8F6735" opacity="0.45" />
-                <line x1="160" y1="96" x2="160" y2="275" stroke="#FFF6DF" strokeWidth="1.5" opacity="0.7" />
-              </g>
-
-              {/* BEAT 3: S — THE COILED GOLDEN SERPENT */}
-              <path
-                className="tvs-snake-path"
-                d="M196 106 C230 112 226 146 160 156 C96 166 94 206 160 218 C222 230 212 266 146 276"
-                stroke="url(#tvsGold)"
-                strokeWidth="12"
-                strokeLinecap="round"
-                fill="none"
-              />
-              <path
-                className="tvs-snake-path"
-                d="M196 106 C230 112 226 146 160 156 C96 166 94 206 160 218 C222 230 212 266 146 276"
-                stroke="#4D3315"
-                strokeWidth="3"
-                strokeDasharray="6 8"
-                strokeLinecap="round"
-                fill="none"
-              />
-              <g className="tvs-snake-head">
-                <path d="M188 96 L206 104 L194 116 L182 106 Z" fill="url(#tvsGold)" />
-                <circle cx="195" cy="103" r="2" fill="#B32629" />
-              </g>
-            </svg>
-
-            {/* BEAT 4: OFFICIAL TVS CREST LOGO WITH 3D MOUSE TILT */}
             <div
               style={{
                 transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
                 transition: 'transform 220ms cubic-bezier(0.23, 1, 0.32, 1)',
               }}
-              className="tvs-crest-final relative w-44 h-44 sm:w-56 sm:h-56 rounded-full p-1.5 bg-gradient-to-br from-[#E8C08C] via-[#6b4d22] to-[#7E191B] shadow-[0_24px_70px_rgba(0,0,0,0.9),0_0_45px_rgba(126,25,27,0.55)]"
+              className="relative w-full h-full rounded-2xl overflow-hidden shadow-[0_24px_75px_rgba(0,0,0,0.9)]"
             >
-              <div className="w-full h-full rounded-full overflow-hidden bg-[#110D0D]">
+              {/* LAYER 1: T — THE DAGGER FROM OFFICIAL LOGO */}
+              <svg
+                viewBox="0 0 1000 1000"
+                className="tvs-layer-dagger absolute inset-0 w-full h-full pointer-events-none"
+                aria-hidden="true"
+              >
+                <defs>
+                  <mask id="mask-dagger">
+                    <rect width="1000" height="1000" fill="black" />
+                    {/* Pommel + Grip */}
+                    <rect x="455" y="100" width="90" height="165" rx="18" fill="white" />
+                    {/* Crossguard */}
+                    <path
+                      d="M300 250 Q500 220 700 250 L685 335 Q500 305 315 335 Z"
+                      fill="white"
+                    />
+                    {/* Vertical Stiletto Blade */}
+                    <polygon points="462,320 538,320 520,850 500,885 480,850" fill="white" />
+                  </mask>
+                </defs>
+                <image
+                  href="/logo.png"
+                  width="1000"
+                  height="1000"
+                  mask="url(#mask-dagger)"
+                  preserveAspectRatio="xMidYMid slice"
+                />
+              </svg>
+
+              {/* LAYER 2A: V — LEFT REVOLVER FROM OFFICIAL LOGO */}
+              <svg
+                viewBox="0 0 1000 1000"
+                className="tvs-layer-gun-left absolute inset-0 w-full h-full pointer-events-none"
+                aria-hidden="true"
+              >
+                <defs>
+                  <mask id="mask-gun-left">
+                    <rect width="1000" height="1000" fill="black" />
+                    <polygon points="190,320 390,320 495,745 435,765 200,450" fill="white" />
+                  </mask>
+                </defs>
+                <image
+                  href="/logo.png"
+                  width="1000"
+                  height="1000"
+                  mask="url(#mask-gun-left)"
+                  preserveAspectRatio="xMidYMid slice"
+                />
+              </svg>
+
+              {/* LAYER 2B: V — RIGHT REVOLVER FROM OFFICIAL LOGO */}
+              <svg
+                viewBox="0 0 1000 1000"
+                className="tvs-layer-gun-right absolute inset-0 w-full h-full pointer-events-none"
+                aria-hidden="true"
+              >
+                <defs>
+                  <mask id="mask-gun-right">
+                    <rect width="1000" height="1000" fill="black" />
+                    <polygon points="610,320 810,320 800,450 565,765 505,745" fill="white" />
+                  </mask>
+                </defs>
+                <image
+                  href="/logo.png"
+                  width="1000"
+                  height="1000"
+                  mask="url(#mask-gun-right)"
+                  preserveAspectRatio="xMidYMid slice"
+                />
+              </svg>
+
+              {/* LAYER 3: S — COILED GOLDEN SERPENT FROM OFFICIAL LOGO */}
+              <svg
+                viewBox="0 0 1000 1000"
+                className="tvs-layer-snake absolute inset-0 w-full h-full pointer-events-none"
+                aria-hidden="true"
+              >
+                <defs>
+                  <mask id="mask-snake">
+                    <rect width="1000" height="1000" fill="black" />
+                    <path
+                      className="tvs-snake-mask-stroke"
+                      d="M595 360 C540 315 415 335 425 430 C435 515 625 530 635 615 C645 700 445 725 390 655"
+                      stroke="white"
+                      strokeWidth="125"
+                      strokeLinecap="round"
+                      fill="none"
+                    />
+                  </mask>
+                </defs>
+                <image
+                  href="/logo.png"
+                  width="1000"
+                  height="1000"
+                  mask="url(#mask-snake)"
+                  preserveAspectRatio="xMidYMid slice"
+                />
+              </svg>
+
+              {/* LAYER 4: FULL OFFICIAL LOGO SCENE (CURTAINS + SMOKE + COUNCIL AT TABLE) */}
+              <div className="tvs-crest-final absolute inset-0 ring-1 ring-[#E8C08C]/45 rounded-2xl overflow-hidden">
                 <Image
                   src="/logo.png"
                   alt="The Velvet Syndicate Official Crest"
-                  width={224}
-                  height={224}
+                  width={320}
+                  height={320}
                   priority
                   placeholder="blur"
                   blurDataURL={VELVET_CREST_BLUR}
@@ -395,7 +394,7 @@ export function TvsScrollAssemblyHero() {
             </div>
           </div>
 
-          {/* STORY BEAT CAPTIONS (Swap cleanly as T -> V -> S forge) */}
+          {/* STORY BEAT CAPTIONS */}
           <div className="relative h-24 w-full max-w-xl mt-4 flex items-center justify-center text-center pointer-events-none">
             <div className="tvs-beat-1 absolute inset-0 flex flex-col items-center justify-center space-y-1">
               <p className="font-mono-code text-[11px] uppercase tracking-[0.28em] text-[#E8C08C]">
@@ -425,8 +424,8 @@ export function TvsScrollAssemblyHero() {
             </div>
           </div>
 
-          {/* FINAL PAYOFF: MONUMENTAL TITLE (SHOWN ONCE) + HOST & INLINE 4-BOX JOIN */}
-          <div className="tvs-final-reveal -mt-20 flex flex-col items-center text-center space-y-5 w-full">
+          {/* FINAL PAYOFF: MONUMENTAL TITLE + HOST & INLINE 4-BOX JOIN */}
+          <div className="tvs-final-reveal -mt-20 flex flex-col items-center text-center space-y-4 w-full">
             <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-bold uppercase tracking-[0.14em] text-[#EAE0E0] leading-[1.04] drop-shadow-[0_12px_30px_rgba(0,0,0,0.9)]">
               THE VELVET SYNDICATE
             </h1>
@@ -441,7 +440,7 @@ export function TvsScrollAssemblyHero() {
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-4 min-h-[54px] rounded-full bg-[#7E191B] hover:bg-[#961F22] text-[#FFDDB3] text-xs font-semibold uppercase tracking-[0.2em] shadow-[0_12px_36px_rgba(126,25,27,0.65)] active:scale-[0.98] transition"
               >
                 <Flame className="w-4 h-4 text-[#E8C08C]" />
-                <span>Host a Parlor</span>
+                <span>Host a Game</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
 

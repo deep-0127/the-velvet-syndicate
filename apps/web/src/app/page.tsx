@@ -38,8 +38,8 @@ const BUILT_FOR = [
   {
     icon: Crown,
     eyebrow: 'PARTY ORGANIZERS',
-    title: 'House Parties & Soirées',
-    copy: 'Turn any dinner, birthday, or late-night gathering into a tense parlor thriller in under 60 seconds. Zero downloads, zero setup friction.',
+    title: 'House Parties & Game Nights',
+    copy: 'Turn any dinner, birthday, or late-night hangout into a high-stakes Mafia night in under 60 seconds. Zero downloads, zero setup friction.',
     metaLeft: '4–12 GUESTS',
     metaRight: 'INSTANT SETUP',
   },
@@ -323,7 +323,7 @@ export default function LandingPage() {
                 RITUAL OF PLAY
               </p>
               <h2 className="font-display text-3xl sm:text-4xl font-semibold uppercase tracking-wider text-[#EAE0E0]">
-                The Anatomy of a Parlor Night
+                Three Acts of Deceit
               </h2>
               <div className="w-24 h-px bg-gradient-to-r from-transparent via-[#E8C08C] to-transparent mx-auto" />
             </div>
@@ -508,7 +508,7 @@ export default function LandingPage() {
                   </div>
                   <div>
                     <h3 className="font-display text-2xl sm:text-3xl uppercase text-[#EAE0E0]">
-                      Live Multi-Phone Parlor
+                      Live Room Command Deck
                     </h3>
                     <p className="font-mono-code text-[11px] uppercase tracking-widest text-[#FFB3AE] mt-1">
                       INSTANT QR &amp; 4-LETTER CODE FOR UP TO 20 GUESTS
@@ -661,7 +661,7 @@ export default function LandingPage() {
             <div className="reveal-card gazette-sheet rounded-xl p-6 sm:p-10 text-[#1A1513]">
               <div className="text-center pb-4 border-b-2 border-[#1A1513]/20 space-y-1.5">
                 <div className="flex items-center justify-between font-mono-code text-[10px] uppercase tracking-wider text-[#4A3B34] border-y border-[#1A1513]/20 py-1.5">
-                  <span>PARLOR EDITION</span>
+                  <span>SYNDICATE EDITION</span>
                   <span>EXTRA DISPATCH</span>
                   <span>VOL. I · ISSUE 03</span>
                 </div>
@@ -679,7 +679,7 @@ export default function LandingPage() {
                     SILENCE BROKEN AT DAWN: TWO GUESTS FOUND COLD BEFORE TRIBUNAL
                   </h4>
                   <p className="text-sm leading-relaxed text-[#2A221F]">
-                    <strong>PARLOR DISPATCH —</strong> Sunrise confirms two empty chairs after Round
+                    <strong>MORNING DISPATCH —</strong> Sunrise confirms two empty chairs after Round
                     Three. Traces of bitter almond lingered in a crystal tumbler while a second
                     scene was scrubbed clean before the Detective could arrive.
                   </p>
@@ -745,7 +745,7 @@ export default function LandingPage() {
                 100% FREE · NO SUBSCRIPTION REQUIRED
               </p>
               <h2 className="font-display text-3xl sm:text-4xl uppercase text-[#EAE0E0]">
-                Open Tonight’s Parlor
+                Start Tonight’s Game
               </h2>
               <p className="font-serif-quote italic text-lg text-[#DEBFBD] max-w-lg">
                 All 39 roles, Tabletop Grimoire, and Live Multi-Phone Rooms ready in seconds.

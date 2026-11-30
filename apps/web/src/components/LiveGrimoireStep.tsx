@@ -852,7 +852,7 @@ export function LiveGrimoireStep() {
                   )}
                   <h2 className="font-display text-base tracking-wider text-[#E0C097]">
                     DAY {game.round} —{' '}
-                    {game.phase === 'day_discussion' ? 'PARLOR DEBATE' : 'TRIAL BALLOT'}
+                    {game.phase === 'day_discussion' ? 'DAY DEBATE' : 'TRIAL BALLOT'}
                   </h2>
                 </div>
                 {game.phase === 'day_discussion' && (
