@@ -85,7 +85,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     isPhysicalVisitor: true,
     nightPriority: 3,
     emblem: 'shield',
-    tagline: 'Steps into the line of fire—and fires back.',
+    tagline: 'Steps into the line of fire and fires back.',
     ability: 'Guard one player each night. If they suffer a physical attack, you intercept it, dying in their place while dealing a Tier 2 (Powerful) counter-kill to the attacker.',
     edgeCases: [
       'Tier 2 counter-kill pierces Godfather’s and Serial Killer’s Tier 1 passive defense.',
@@ -133,7 +133,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     ability: 'During Day, publicly reveal to gain 2 votes permanently and a one-time Executive Veto to cancel a Day execution.',
     edgeCases: [
       'Once revealed, the Magistrate cannot be protected by a Doctor.',
-      'Executive Veto cancels the execution entirely—even if the nominee is a Jester.',
+      'Executive Veto cancels the execution entirely, even if the nominee is a Jester.',
     ],
     howToBluff: 'Unbluffable once challenged to reveal, so evil players should never hard-claim Magistrate under pressure.',
     howToCounter: 'Syndicate should eliminate a revealed Magistrate immediately since Doctors cannot save them.',
@@ -158,7 +158,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
       'Stopping the sole physical Syndicate killer prevents the Mafia kill for that night.',
     ],
     howToBluff: 'Consort mirrors Escort cleanly; keep a tidy log of plausible night visits.',
-    howToCounter: 'Pair Escort blocks with no-kill nights—if a blocked player correlates with a quiet night, press them hard.',
+    howToCounter: 'Pair Escort blocks with no-kill nights. If a blocked player correlates with a quiet night, press them hard.',
   },
   godfather: {
     id: 'godfather',
@@ -179,7 +179,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
       'While a Mafioso is alive, the Godfather does not physically visit the kill target (staying invisible to Lookout/Tracker/Veteran).',
       'Bodyguard counter-kill (Tier 2) and Arsonist Ignite (Tier 2) pierce Godfather’s passive defense.',
     ],
-    howToBluff: 'Play as an active, civic-minded Town leader—your Innocent investigative aura buys deep endgame trust.',
+    howToBluff: 'Play as an active, civic-minded Town leader. Your Innocent investigative aura buys deep endgame trust.',
     howToCounter: 'Never clear a player solely on a Detective check while the Godfather is still alive.',
   },
   mafioso: {
@@ -267,7 +267,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
       'Does not deadlock a Town win when 0 Mafia and 0 Neutral Killers remain (unless toggled).',
       'Jester Haunt pierces Doctor, Bodyguard, Veteran, and Godfather defense.',
     ],
-    howToBluff: 'Act slightly suspicious—like a caught Framer or sloppy Detective—without looking too obviously like a Jester.',
+    howToBluff: 'Act slightly suspicious, like a caught Framer or sloppy Detective, without looking too obviously like a Jester.',
     howToCounter: 'If someone begs for execution, let a Vigilante or Jailer handle them at night instead of voting them out.',
   },
   survivor: {
@@ -290,7 +290,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
       'Automatically listed as a co-winner on the Victory Screen if alive.',
     ],
     howToBluff: 'Claim openly Day 1 and promise neutrality, or stay quiet to avoid being used as a Syndicate scapegoat.',
-    howToCounter: 'Godfathers and Arsonists love claiming Survivor to explain surviving a night attack—verify their vote history.',
+    howToCounter: 'Godfathers and Arsonists love claiming Survivor to explain surviving a night attack. Verify their vote history.',
   },
 
   // ─── TIER 2: TACTICAL & DECEPTION ────────────────────────────────────────
@@ -329,7 +329,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     isPhysicalVisitor: false,
     nightPriority: 1,
     emblem: 'keys',
-    tagline: 'Behind iron bars, nobody acts—and nobody dies.',
+    tagline: 'Behind iron bars, nobody acts and nobody dies.',
     ability: 'Lock one player in a holding cell for the night, completely blocking their action while granting them Tier 2 (Powerful) Defense.',
     edgeCases: [
       'Resolves first in Stage 1, superseding Poisoner and Roleblockers.',
@@ -355,7 +355,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     ability: 'Watch one player’s house at night to learn the names of every physical visitor who targeted them.',
     edgeCases: [
       'Does not see the Godfather while a Mafioso performs the physical kill.',
-      'Sees Doctors, Escorts, Framers, and killers alike—must deduce which visitor was lethal.',
+      'Sees Doctors, Escorts, Framers, and killers alike, and must deduce which visitor was lethal.',
     ],
     howToBluff: 'Claim Lookout on a confirmed Townie and echo public visits to sound credible.',
     howToCounter: 'Test a Lookout by asking who visited a player who secretly stayed protected.',
@@ -380,7 +380,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
       'Godfather appears to stay home while a Mafioso executes the kill.',
     ],
     howToBluff: 'Syndicate with a Consigliere can fake Tracker reads on known Town actors.',
-    howToCounter: 'Compare Tracker visits with Lookout logs—contradictions expose either a liar or a Fixer swap.',
+    howToCounter: 'Compare Tracker visits with Lookout logs. Contradictions expose either a liar or a Fixer swap.',
   },
   veteran: {
     id: 'veteran',
@@ -396,7 +396,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     nightPriority: 3,
     emblem: 'medallion',
     tagline: 'Sleeps with the lights off and the safety off.',
-    ability: 'Go on Alert at night (default 3 uses), gaining Tier 2 (Powerful) Defense and killing ALL physical visitors—Town or Syndicate—with a Tier 2 attack.',
+    ability: 'Go on Alert at night (default 3 uses), gaining Tier 2 (Powerful) Defense and killing ALL physical visitors, Town or Syndicate, with a Tier 2 attack.',
     edgeCases: [
       'Kills visiting Doctors, Detectives, and Lookouts as well as Mafiosos.',
       'Alert cannot be roleblocked once activated at Stage 3 unless Jailed in Stage 1.',
@@ -417,7 +417,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     isPhysicalVisitor: false,
     nightPriority: 5,
     emblem: 'crystal',
-    tagline: 'The dead still whisper in the parlor.',
+    tagline: 'The dead still whisper after midnight.',
     ability: 'Communicate with eliminated players at night to retrieve posthumous clues or verify Janitor-cleaned roles.',
     edgeCases: [
       'Can learn the true role of a Janitor-cleaned player if they commune with them.',
@@ -444,7 +444,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
       'Silenced players are excluded from effective Day vote parity calculations.',
     ],
     howToBluff: 'Blackmailer can claim Bailiff to explain why a Town leader was muted.',
-    howToCounter: 'A Town Bailiff should rarely silence confirmed Town voices—question any mute that helps Syndicate.',
+    howToCounter: 'A Town Bailiff should rarely silence confirmed Town voices. Question any mute that helps Syndicate.',
   },
   consigliere: {
     id: 'consigliere',
@@ -530,7 +530,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
       'Never shown in the Syndicate roster to teammates under Acquainted mode until awakened.',
       'Always appears Innocent to Detective and Not Suspicious to Sheriff.',
     ],
-    howToBluff: 'Play genuinely like Town—you are practically undetectable to investigative checks.',
+    howToBluff: 'Play genuinely like Town, since you are practically undetectable to investigative checks.',
     howToCounter: 'Watch for a “confirmed Innocent” player who subtly steers late-game votes away from Syndicate suspects.',
   },
   back_alley_doc: {
@@ -547,7 +547,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     nightPriority: 3,
     emblem: 'syringe',
     tagline: 'No license, no questions.',
-    ability: 'Grant one player Tier 1 (Basic) Defense at night—useful for shielding Syndicate allies from Vigilantes or Serial Killers.',
+    ability: 'Grant one player Tier 1 (Basic) Defense at night, useful for shielding Syndicate allies from Vigilantes or Serial Killers.',
     edgeCases: [
       'Subject to standard Tier 1 defense rules; cannot block Tier 2+ kills.',
     ],
@@ -590,7 +590,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     nightPriority: 4,
     emblem: 'razor',
     tagline: 'Works alone, leaves two bodies.',
-    ability: 'Attack one player each night (Tier 1 Basic). Possesses Tier 1 passive defense and is roleblock-immune—anyone who roleblocks you is killed instead.',
+    ability: 'Attack one player each night (Tier 1 Basic). Possesses Tier 1 passive defense and is roleblock-immune; anyone who roleblocks you is killed instead.',
     edgeCases: [
       'Appears Innocent to Detective, but Suspicious to Sheriff.',
       'Roleblocking SK (Escort or Consort) causes SK to counter-kill the roleblocker.',
@@ -639,10 +639,10 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     tagline: 'Certain of everything. Right about nothing.',
     ability: 'Believes they are a Detective, Doctor, or Tracker. Their UI displays that perceived role, but their investigations return inverted/false info and their heals silently fail.',
     edgeCases: [
-      'At game start, the Deluded guest is shown Detective, Doctor, or Tracker—they genuinely believe that is their real role.',
+      'At game start, the Deluded guest is shown Detective, Doctor, or Tracker, and they genuinely believe that is their real role.',
       'Detective-Deluded gets inverted alignment; Tracker-Deluded always sees “stayed home”; Doctor-Deluded heal silently fails.',
     ],
-    howToBluff: 'You don’t know you’re bluffing—until your results collide with hard facts.',
+    howToBluff: 'You don’t know you’re bluffing until your results collide with hard facts.',
     howToCounter: 'Cross-verify every investigator’s results before executing when Smoke & Mirrors is active.',
   },
   whisper_sense: {
@@ -661,7 +661,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     tagline: 'Hears the tremor in the seats beside them.',
     ability: 'Each night, learn how many of your two living immediate circular neighbors (left and right) are Syndicate or Neutral Killers (0, 1, or 2).',
     edgeCases: [
-      'Uses living circular seating order—when a neighbor dies, the next living player in that direction becomes your new neighbor.',
+      'Uses living circular seating order. When a neighbor dies, the next living player in that direction becomes your new neighbor.',
       'If Poisoned, receives an altered count.',
     ],
     howToBluff: 'Claim a safe “0” early to endear yourself to both neighbors, or pin suspicion on an isolated Townie.',
@@ -701,7 +701,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     isPhysicalVisitor: false,
     nightPriority: 0,
     emblem: 'fingerprint',
-    tagline: 'Innocent—with all the wrong fingerprints.',
+    tagline: 'Innocent, with all the wrong fingerprints.',
     ability: 'A loyal Town member who falsely reads as Mafia/Suspicious to Detective and Sheriff.',
     edgeCases: [
       'Consigliere still sees exact role (Miller).',
@@ -748,7 +748,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     tagline: 'One accusation. All or nothing.',
     ability: 'Once per game during the Day, publicly call out a player’s exact role. If right, their role is exposed and they are blocked that night; if wrong, the Prosecutor is silenced for 2 days.',
     edgeCases: [
-      'High-stakes Coup-style gambit—works best after gathering tight role claims.',
+      'High-stakes Coup-style gambit that works best after gathering tight role claims.',
     ],
     howToBluff: 'Hard to fake because a real Prosecutor can prove themselves by calling a role aloud.',
     howToCounter: 'Syndicate should avoid rigid, easily guessable fake claims when a Prosecutor is in play.',
@@ -769,11 +769,11 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     tagline: 'Condemn them, and the whole town falls.',
     ability: 'A Town member whom Town must never execute. If the Martyr is executed by Day vote, the Syndicate wins immediately.',
     edgeCases: [
-      'Being killed at night does NOT trigger the Martyr loss condition—only Day execution.',
+      'Being killed at night does NOT trigger the Martyr loss condition, only Day execution.',
       'Magistrate’s Executive Veto can save Town from an accidental Martyr execution.',
     ],
     howToBluff: 'Syndicate members under fire may bluff Martyr to scare Town off a vote.',
-    howToCounter: 'Verify Martyr claims carefully—a real Martyr should defend themselves clearly before votes lock.',
+    howToCounter: 'Verify Martyr claims carefully. A real Martyr should defend themselves clearly before votes lock.',
   },
   fixer: {
     id: 'fixer',
@@ -792,7 +792,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     ability: 'Swap two players’ houses for the night so all night actions targeting A hit B and vice versa.',
     edgeCases: [
       'Resolves in Stage 2 (before defenses, kills, and investigations).',
-      'Can redirect a Syndicate kill back onto a Syndicate member—or accidentally scramble Detective reads.',
+      'Can redirect a Syndicate kill back onto a Syndicate member, or accidentally scramble Detective reads.',
     ],
     howToBluff: 'Claim Fixer to muddy the waters when a Detective gets a guilty result.',
     howToCounter: 'A Town Fixer should announce swaps promptly at dawn so investigators can untangle their results.',
@@ -811,7 +811,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     nightPriority: 1,
     emblem: 'vial',
     tagline: 'A single drop ruins the truth.',
-    ability: 'Silently poison one player for the night: their investigations return inverted/false info and their protective saves silently fail—without telling them they were blocked.',
+    ability: 'Silently poison one player for the night: their investigations return inverted/false info and their protective saves silently fail, without telling them they were blocked.',
     edgeCases: [
       'Resolves in Stage 1 after Jailer.',
       'Never spawned by the Matchmaker unless Town has info or protection roles.',
@@ -840,7 +840,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
       'Appears Innocent to Detective, Suspicious to Sheriff.',
     ],
     howToBluff: 'Play calm and low-profile while dousing both Town leaders and Syndicate suspects.',
-    howToCounter: 'Quiet nights with no kills can signal an Arsonist dousing—watch for Trackers catching visits on non-kill nights.',
+    howToCounter: 'Quiet nights with no kills can signal an Arsonist dousing. Watch for Trackers catching visits on non-kill nights.',
   },
   puppeteer: {
     id: 'puppeteer',

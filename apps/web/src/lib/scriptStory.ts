@@ -20,10 +20,11 @@ export interface ScriptStory {
 }
 
 const VIBE_TITLES: Record<ScriptVibe, string> = {
-  classic_noir: 'VELVET & ALIBIS',
-  smoke_and_mirrors: 'GLASSES OF POISON & MIRRORS',
-  bloodbath: 'MIDNIGHT RECKONING',
-  chaos_and_wildcards: 'THE MASQUERADE UNRAVELS',
+  classic_noir: 'CLASSIC NOIR · VELVET & ALIBIS',
+  smoke_and_mirrors: 'SMOKE & MIRRORS',
+  velvet_tribunal: 'THE VELVET TRIBUNAL',
+  bloodbath: 'BLOODBATH AT MIDNIGHT',
+  chaos_and_wildcards: 'CHAOS & WILDCARDS',
 };
 
 export function buildScriptStory(
@@ -41,8 +42,8 @@ export function buildScriptStory(
 
   const openingHook =
     neutralCount > 0
-      ? `Behind closed velvet curtains, ${total} guests take their seats. ${syndCount} wear the Syndicate's hidden signet, ${neutralCount} answer to no one at all—and every smile across the table could be a cover story.`
-      : `Behind closed velvet curtains, ${total} guests gather in candlelight. Somewhere in the room, ${syndCount} Syndicate conspirators are already picking their first target—while everyone else tries to read the lies before dawn.`;
+      ? `Behind closed velvet curtains, ${total} guests take their seats. ${syndCount} wear the Syndicate's hidden signet, ${neutralCount} answer to no one at all, and every smile across the table could be a cover story.`
+      : `Behind closed velvet curtains, ${total} guests gather in candlelight. Somewhere in the room, ${syndCount} Syndicate conspirators are already picking their first target while everyone else tries to read the lies before dawn.`;
 
   const twists: StoryTwist[] = [];
 
@@ -53,7 +54,7 @@ export function buildScriptStory(
       tone: 'crimson',
       title: 'The Untouchable Mastermind',
       narrative:
-        'The Godfather looks completely innocent to night investigators. One confident "they checked out clean!" at breakfast could hand the Syndicate the entire room.',
+        'The Godfather looks completely innocent to night investigators. One confident clearance at breakfast could hand the Syndicate the entire room.',
     });
   }
 
@@ -63,7 +64,7 @@ export function buildScriptStory(
       tone: 'crimson',
       title: 'A Poisoned Lead at Dawn',
       narrative:
-        'The Poisoner can slip a drop into a guest’s glass—quietly inverting an investigator’s clue or dulling a protector’s hands, turning Town’s sharpest voice into an unwitting decoy.',
+        'The Poisoner can slip a drop into a guest’s glass, quietly inverting an investigator’s clue or dulling a protector’s hands.',
     });
   }
 
@@ -73,7 +74,7 @@ export function buildScriptStory(
       tone: 'crimson',
       title: 'A Body With No Name',
       narrative:
-        'When the Janitor scrubs a crime scene clean, the morning paper hides the victim’s role—giving the Syndicate a dead guest’s identity to claim as their own.',
+        'When the Janitor scrubs a crime scene clean, the morning paper hides the victim’s role, giving the Syndicate a dead guest’s identity to claim as their own.',
     });
   }
 
@@ -92,7 +93,7 @@ export function buildScriptStory(
         actor === 'Framer'
           ? 'The Framer can rig an innocent guest to look guilty overnight, baiting Town into lynching one of their own.'
           : actor === 'Blackmailer'
-          ? 'Someone wakes up gagged and unable to defend themselves—forcing the table to guess whether they were silenced for knowing too much.'
+          ? 'Someone wakes up gagged and unable to defend themselves, forcing the table to guess whether they were silenced for knowing too much.'
           : 'The Consort locks a key player out of their night move, leaving Town wondering why a crucial clue or save never happened.',
     });
   }
@@ -103,19 +104,19 @@ export function buildScriptStory(
       tone: 'crimson',
       title: 'The Sleeper Awakens',
       narrative:
-        'A hidden Syndicate operative starts completely in the dark—even their own allies could accidentally target them until the moment they awaken.',
+        'A hidden Syndicate operative starts completely in the dark. Even their own allies could accidentally target them until the moment they awaken.',
     });
   }
 
-  // 2. Town Heroics & Counter-plays
+  // 2. Town Heroics & Counter plays
   if (has('doctor') || has('bodyguard') || has('back_alley_doc')) {
     twists.push({
       tag: 'Midnight Save',
       tone: 'emerald',
-      title: 'A Razor-Close Rescue',
+      title: 'A Close Rescue',
       narrative: has('bodyguard')
-        ? 'If the Bodyguard reads the Syndicate’s target right, an ambush erupts in the hallway—stopping the hit cold and taking the attacker down too.'
-        : 'One sharp read from the Doctor turns a lethal midnight contract into an eerie quiet morning—and suddenly everyone asks who was saved.',
+        ? 'If the Bodyguard reads the Syndicate’s target right, an ambush erupts in the hallway, stopping the hit cold and taking the attacker down too.'
+        : 'One sharp read from the Doctor turns a lethal midnight contract into an eerie quiet morning, and suddenly everyone asks who was saved.',
     });
   }
 
@@ -126,8 +127,8 @@ export function buildScriptStory(
       title: 'Caught in the Hallway',
       narrative:
         has('lookout') || has('tracker')
-          ? 'Footsteps don’t lie—a Lookout or Tracker catching someone outside a victim’s door can blow a rock-solid alibi wide open by sunrise.'
-          : 'Quiet night investigations build a web of evidence—the real thrill is deciding when to reveal your clues before the Syndicate silences you.',
+          ? 'Footsteps do not lie. A Lookout or Tracker catching someone outside a victim’s door can blow a solid alibi wide open by sunrise.'
+          : 'Quiet night investigations build a web of evidence. The real thrill is deciding when to reveal your clues before the Syndicate silences you.',
     });
   }
 
@@ -137,7 +138,7 @@ export function buildScriptStory(
       tone: 'gold',
       title: 'The Confident Mirage',
       narrative:
-        'One guest believes they hold real power—and will swear by clues that are completely untrue until the table unravels the illusion.',
+        'One guest believes they hold real power and will swear by clues that are completely untrue until the table unravels the illusion.',
     });
   }
 
@@ -147,7 +148,7 @@ export function buildScriptStory(
       tone: 'gold',
       title: 'Nothing Lands Where Expected',
       narrative:
-        'Under cover of darkness, targets get swapped or redirected—an assassin’s blade or a detective’s gaze could hit a completely different seat.',
+        'Under cover of darkness, targets get swapped or redirected. An assassin’s blade or a detective’s gaze could hit a completely different seat.',
     });
   }
 
@@ -158,7 +159,7 @@ export function buildScriptStory(
       tone: 'gold',
       title: has('jester') ? 'The Smile on the Gallows' : 'A Personal Vendetta',
       narrative: has('jester')
-        ? 'The Jester wants you to suspect them. Vote them out in a rush and they walk away laughing—dragging a guilty voter down with them.'
+        ? 'The Jester wants you to suspect them. Vote them out in a rush and they walk away laughing, dragging a guilty voter down with them.'
         : 'The Executioner is quietly steering the table toward one specific innocent guest. Trust the loudest accuser at your own risk.',
     });
   }
@@ -169,7 +170,7 @@ export function buildScriptStory(
       tone: 'crimson',
       title: has('arsonist') ? 'Gasoline & a Single Match' : 'A Second Blade in the Dark',
       narrative: has('arsonist')
-        ? 'While Town and Syndicate trade accusations, the Arsonist quietly douses seats night after night—waiting for one catastrophic ignition.'
+        ? 'While Town and Syndicate trade accusations, the Arsonist quietly douses seats night after night, waiting for one catastrophic ignition.'
         : 'Not every body belongs to the Syndicate. A Serial Killer hunts alone in the dark, turning even a quiet night into a double headline.',
     });
   }
@@ -180,10 +181,10 @@ export function buildScriptStory(
       tone: 'sapphire',
       title: 'One Bold Call Flips the Table',
       narrative: has('magistrate')
-        ? 'At any tense vote, the Magistrate can slam the gavel and reveal their badge—multiplying their vote or overruling a fatal execution.'
+        ? 'At any tense vote, the Magistrate can slam the gavel and reveal their badge, multiplying their vote or overruling a fatal execution.'
         : has('prosecutor')
-        ? 'The Prosecutor can point across the room in broad daylight and name a suspect’s exact role—get it right and they fall instantly; miss, and the Prosecutor pays the price.'
-        : 'Town isn’t helpless at night—a Vigilante shot or Veteran alert can eliminate a Syndicate threat in one stroke, or misfire catastrophically on an ally.',
+        ? 'The Prosecutor can point across the room in broad daylight and name a suspect’s exact role. Get it right and they fall instantly; miss, and the Prosecutor pays the price.'
+        : 'Town is not helpless at night. A Vigilante shot or Veteran alert can eliminate a Syndicate threat in one stroke, or misfire catastrophically on an ally.',
     });
   }
 
@@ -194,13 +195,13 @@ export function buildScriptStory(
       tone: 'gold',
       title: 'Every Vote Leaves a Footprint',
       narrative:
-        'With few places to hide, hesitation during nominations and last-second vote switches become the loudest clues in the room.',
+        'With few places to hide, hesitation during nominations and last second vote switches become the loudest clues in the room.',
     });
   }
 
   const closingStakes =
     settings.syndicateProtocol.coordinationTier === 'blind'
-      ? 'With Syndicate cells operating blind, paranoia cuts both ways—nobody knows who truly has their back until the final gavel falls.'
+      ? 'With Syndicate cells operating blind, paranoia cuts both ways. Nobody knows who truly has their back until the final gavel falls.'
       : 'Every night reshapes the room; survive the dark, read the morning headlines, and choose carefully who you trust before the lights go out again.';
 
   return {

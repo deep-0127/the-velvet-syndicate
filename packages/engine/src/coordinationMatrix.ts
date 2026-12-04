@@ -311,7 +311,7 @@ export function evaluateCoordinationConstraints(
   // Build concise, accurate summary
   let summary = '';
   if (syndicateCount <= 1) {
-    summary = 'Solo Syndicate killer — all coordination tiers behave identically.';
+    summary = 'Solo Syndicate killer: all coordination tiers behave identically.';
   } else if (hasMixedTiers) {
     const parts = perRole.map((p) => {
       const tierLabel =
@@ -323,15 +323,15 @@ export function evaluateCoordinationConstraints(
       return `${getRoleDef(p.roleId).name}: ${tierLabel}`;
     });
     summary = `Hybrid coordination (${parts.join(' · ')})${
-      friendlyFireRiskPct > 0 ? ` — ~${friendlyFireRiskPct}%/night friendly-fire risk factored in.` : '.'
+      friendlyFireRiskPct > 0 ? `: ~${friendlyFireRiskPct}%/night friendly-fire risk factored in.` : '.'
     }`;
   } else if (effectiveTier === 'full_syndicate') {
-    summary = 'Full Syndicate — shared night channel and coordinated kills/support.';
+    summary = 'Full Syndicate: shared night channel and coordinated kills/support.';
   } else if (effectiveTier === 'acquainted') {
     summary =
-      'Acquainted — Syndicate knows teammates and avoids friendly fire, but each role wakes alone.';
+      'Acquainted: Syndicate knows teammates and avoids friendly fire, but each role wakes alone.';
   } else {
-    summary = `Blind Cell — ~${friendlyFireRiskPct}%/night friendly-fire risk between hidden allies (factored in balance).`;
+    summary = `Blind Cell: ~${friendlyFireRiskPct}%/night friendly-fire risk between hidden allies (factored in balance).`;
   }
 
   return {

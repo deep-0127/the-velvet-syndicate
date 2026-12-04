@@ -2,636 +2,503 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ROLE_LIST,
-  getRolesByFaction,
-  type Faction,
-  type RoleDefinition,
-  type RoleId,
-  type RoleTier,
-} from '@velvet/engine';
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
-import { SyndicateHoloCard } from './SyndicateHoloCard';
-import { playParlorSfx } from './ParlorAudioController';
+  motion,
+  useMotionValueEvent,
+  useScroll,
+  useSpring,
+  useTransform,
+  type MotionValue,
+} from 'framer-motion';
+import { ArrowRight } from 'lucide-react';
+import { ROLE_LIST, type Faction } from '@velvet/engine';
+import {
+  getFactionBriefs,
+  NOIR_ART_ASSETS,
+  type FactionBrief,
+} from '@/lib/landingData';
+import { parlorAudio } from '@/lib/parlorAudio';
 
 interface DossiersSectionProps {
-  externalSelectedRoleId: RoleId | null;
+  onOpenArchive: (faction: Faction | 'all') => void;
 }
 
-const CASEBOOKS: Array<{
-  vol: string;
-  faction: Faction;
-  title: string;
-  creed: string;
-  accentHex: string;
-  plateGrad: string;
-}> = [
-  {
-    vol: 'VOL. I',
-    faction: 'town',
-    title: 'THE TOWN',
-    creed: 'Outnumbered by lies. Armed only with logic and a vote.',
-    accentHex: '#3D6085',
-    plateGrad: 'radial-gradient(circle at 50% 35%, rgba(61,96,133,0.42), #09090B 78%)',
-  },
-  {
-    vol: 'VOL. II',
-    faction: 'syndicate',
-    title: 'THE SYNDICATE',
-    creed: 'United in the dark. Every handshake is an alibi.',
-    accentHex: '#A61C26',
-    plateGrad: 'radial-gradient(circle at 50% 35%, rgba(166,28,38,0.45), #09090B 78%)',
-  },
-  {
-    vol: 'VOL. III',
-    faction: 'neutral',
-    title: 'THE NEUTRALS',
-    creed: 'Loyal to chaos, vengeance, or survival alone.',
-    accentHex: '#B87D3B',
-    plateGrad: 'radial-gradient(circle at 50% 35%, rgba(184,125,59,0.42), #09090B 78%)',
-  },
-];
+/**
+ * Continuously scroll-scrubbed 3D hardcover volume stacked in place.
+ * Uses clean non-overlapping opacity envelopes (fading completely to 0),
+ * single-level perspective with explicit Z separation on the hinged front
+ * cover to eliminate 3D z-fighting, and spring-damped scroll-synchronized swing.
+ */
+function ScrubbedCasebookLayer({
+  brief,
+  idx,
+  progress,
+  isCurrent,
+  onSelect,
+}: {
+  brief: FactionBrief;
+  idx: number;
+  progress: MotionValue<number>;
+  isCurrent: boolean;
+  onSelect: (faction: Faction) => void;
+}) {
+  const dockRef = useRef<HTMLSpanElement | null>(null);
 
-const TIER_LABEL: Record<RoleTier, string> = {
-  1: 'I',
-  2: 'II',
-  3: 'III',
-};
-
-const DEFENSE_LABEL: Record<number, string> = {
-  0: 'NONE (TIER 0)',
-  1: 'BASIC (TIER 1)',
-  2: 'POWERFUL (TIER 2)',
-  3: 'UNSTOPPABLE (TIER 3)',
-};
-
-export function DossiersSection({ externalSelectedRoleId }: DossiersSectionProps) {
-  const spotlightRef = useRef<HTMLDivElement>(null);
-  const deskRef = useRef<HTMLDivElement>(null);
-
-  const [factionFilter, setFactionFilter] = useState<'all' | Faction>('all');
-  const [tierFilter, setTierFilter] = useState<'all' | RoleTier>('all');
-  const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState<RoleId>('godfather');
-  const [cardFlipped, setCardFlipped] = useState(false);
-  const [modalOpen, setModalOpen] = useState(false);
-
-  // Sync external role selection (e.g. from Header Search Overlay)
-  useEffect(() => {
-    if (externalSelectedRoleId) {
-      setFactionFilter('all');
-      setTierFilter('all');
-      setSearch('');
-      setSelectedId(externalSelectedRoleId);
-      setCardFlipped(false);
-    }
-  }, [externalSelectedRoleId]);
-
-  const filteredRoles = useMemo<RoleDefinition[]>(() => {
-    const q = search.trim().toLowerCase();
-    return ROLE_LIST.filter((r) => {
-      if (factionFilter !== 'all' && r.faction !== factionFilter) return false;
-      if (tierFilter !== 'all' && r.tier !== tierFilter) return false;
-      if (
-        q &&
-        !r.name.toLowerCase().includes(q) &&
-        !r.ability.toLowerCase().includes(q) &&
-        !r.howToBluff.toLowerCase().includes(q) &&
-        !r.tagline.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [factionFilter, tierFilter, search]);
-
-  const activeRole = useMemo(() => {
-    return (
-      filteredRoles.find((r) => r.id === selectedId) ??
-      filteredRoles[0] ??
-      ROLE_LIST[0]!
-    );
-  }, [filteredRoles, selectedId]);
-
-  const activeIndexInFiltered = Math.max(
-    0,
-    filteredRoles.findIndex((r) => r.id === activeRole.id)
+  const y = useTransform(
+    progress,
+    idx === 0
+      ? [0, 0.27, 0.39, 1]
+      : idx === 1
+      ? [0, 0.27, 0.39, 0.61, 0.73, 1]
+      : [0, 0.61, 0.73, 1],
+    idx === 0
+      ? [0, 0, -48, -64]
+      : idx === 1
+      ? [56, 56, 0, 0, -48, -64]
+      : [56, 56, 0, 0]
   );
 
-  // Modal keyboard cycling (Escape, ArrowLeft, ArrowRight)
-  useEffect(() => {
-    if (!modalOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setModalOpen(false);
-      } else if (e.key === 'ArrowRight' && filteredRoles.length > 1) {
-        const next = filteredRoles[(activeIndexInFiltered + 1) % filteredRoles.length]!;
-        playParlorSfx('paper');
-        setSelectedId(next.id);
-        setCardFlipped(false);
-      } else if (e.key === 'ArrowLeft' && filteredRoles.length > 1) {
-        const prev =
-          filteredRoles[
-            (activeIndexInFiltered - 1 + filteredRoles.length) % filteredRoles.length
-          ]!;
-        playParlorSfx('paper');
-        setSelectedId(prev.id);
-        setCardFlipped(false);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [modalOpen, filteredRoles, activeIndexInFiltered]);
+  const scale = useTransform(
+    progress,
+    idx === 0
+      ? [0, 0.27, 0.39, 1]
+      : idx === 1
+      ? [0, 0.27, 0.39, 0.61, 0.73, 1]
+      : [0, 0.61, 0.73, 1],
+    idx === 0
+      ? [1, 1, 0.92, 0.88]
+      : idx === 1
+      ? [0.92, 0.92, 1, 1, 0.92, 0.88]
+      : [0.92, 0.92, 1, 1]
+  );
 
-  const handleSpotlightMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const el = spotlightRef.current;
+  const opacity = useTransform(
+    progress,
+    idx === 0
+      ? [0, 0.28, 0.38, 1]
+      : idx === 1
+      ? [0, 0.3, 0.4, 0.62, 0.72, 1]
+      : [0, 0.64, 0.74, 1],
+    idx === 0
+      ? [1, 1, 0, 0]
+      : idx === 1
+      ? [0, 0, 1, 1, 0, 0]
+      : [0, 0, 1, 1]
+  );
+
+  const coverRotateY = useTransform(
+    progress,
+    idx === 0
+      ? [0, 0.14, 0.28, 0.38]
+      : idx === 1
+      ? [0.3, 0.44, 0.62, 0.72]
+      : [0.64, 0.78, 1],
+    idx === 0
+      ? [-10, -24, -24, -4]
+      : idx === 1
+      ? [-4, -24, -24, -4]
+      : [-4, -24, -24]
+  );
+
+  useMotionValueEvent(coverRotateY, 'change', (ry) => {
+    const el = dockRef.current;
+    if (el) el.setAttribute('data-tvs-ry', ry.toFixed(2));
+  });
+
+  useMotionValueEvent(opacity, 'change', (op) => {
+    const el = dockRef.current;
+    if (el) el.setAttribute('data-tvs-opacity', op.toFixed(2));
+  });
+
+  useEffect(() => {
+    const el = dockRef.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    el.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    el.setAttribute('data-tvs-ry', coverRotateY.get().toFixed(2));
+    el.setAttribute('data-tvs-opacity', opacity.get().toFixed(2));
+  }, [coverRotateY, opacity]);
+
+  return (
+    <motion.div
+      style={{
+        y,
+        scale,
+        opacity,
+        zIndex: isCurrent ? 20 : 10 - idx,
+        pointerEvents: isCurrent ? 'auto' : 'none',
+      }}
+      className="absolute inset-0 will-change-transform"
+    >
+      <div className="h-full w-full" style={{ perspective: '1600px' }}>
+        <button
+          type="button"
+          onClick={() => onSelect(brief.id)}
+          tabIndex={isCurrent ? 0 : -1}
+          aria-hidden={!isCurrent}
+          className="group relative w-full h-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4B47C]"
+          style={{ transformStyle: 'preserve-3d' }}
+        >
+          {/* Inner Revealed Faction Plate */}
+          <span
+            className="absolute inset-0 right-[14px] bg-[#131214] border border-[#D4B47C]/35 overflow-hidden flex flex-col justify-between p-5 sm:p-6"
+            style={{ transform: 'translateZ(0px)' }}
+          >
+            <img
+              src={brief.plateSrc}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-cover scale-[1.06] opacity-65"
+            />
+            <span
+              aria-hidden="true"
+              className="block absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/50 to-[#09090B]/35"
+            />
+            <span className="relative z-10 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
+              <span>{brief.title}</span>
+              <span>{brief.count} FILES</span>
+            </span>
+            <span className="block relative z-10">
+              <span className="block font-mono text-[9.5px] uppercase tracking-[0.18em] text-[#D4B47C]/85">
+                Classified Dossiers · Click Volume to Open
+              </span>
+            </span>
+          </span>
+
+          {/* Layered Deckle Paper Edge Block */}
+          <span
+            aria-hidden="true"
+            className="block casebook-pages absolute top-[6px] bottom-[6px] right-0 w-[14px] border-y border-r border-[#D4B47C]/35 shadow-inner"
+            style={{ transform: 'translateZ(1px)' }}
+          />
+
+          {/* Scroll-Swinging Hardcover Front Plate with Rich Archival Still Texture */}
+          <motion.span
+            style={{
+              rotateY: coverRotateY,
+              z: 6,
+              transformOrigin: 'left center',
+              backfaceVisibility: 'hidden',
+              WebkitBackfaceVisibility: 'hidden',
+            }}
+            className="absolute inset-0 right-[14px] bg-[#0D0D11] border border-[#D4B47C]/70 overflow-hidden flex flex-col justify-between p-5 sm:p-7 shadow-[18px_24px_44px_rgba(0,0,0,0.88)] will-change-transform"
+          >
+            {/* Embossed Archival Cover Still Plate */}
+            <img
+              src={brief.plateSrc}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center opacity-[0.34] scale-[1.03] contrast-110 transition-transform duration-500 group-hover:scale-[1.07]"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none block absolute inset-0 bg-gradient-to-t from-[#08080B]/95 via-[#0B0A0E]/72 to-[#09080C]/84"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none block absolute inset-0"
+              style={{
+                background: `radial-gradient(circle at 78% 28%, ${brief.accentHex}33, transparent 62%)`,
+              }}
+            />
+            {/* Inner Gold Foil Embossed Cover Rule */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none block absolute inset-2.5 border border-[#D4B47C]/25"
+            />
+
+            <span
+              aria-hidden="true"
+              className="block pointer-events-none absolute inset-y-0 left-0 w-4 sm:w-5 bg-gradient-to-r from-black/80 via-white/[0.05] to-transparent border-r border-[#D4B47C]/25"
+            />
+
+            <span className="relative z-10 pl-2.5 sm:pl-3 flex items-center justify-between">
+              <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#D4B47C]">
+                {brief.volumeLabel}
+              </span>
+              <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#C8C2B8] tabular-nums">
+                {brief.count} Dossiers
+              </span>
+            </span>
+
+            {/* Embossed Gold Cover Medallion Dock on the Hardcover Front Plate */}
+            <span
+              ref={dockRef}
+              data-tvs-dock={`book-${brief.id}`}
+              data-tvs-kind="book"
+              data-tvs-active={String(isCurrent)}
+              data-tvs-passthrough="true"
+              aria-hidden="true"
+              className="pointer-events-none absolute right-5 sm:right-7 top-12 sm:top-14 z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-[#D4B47C]/50 bg-[#09080C]/90 flex items-center justify-center shadow-[0_0_18px_rgba(212,180,124,0.22)]"
+            >
+              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-dashed border-[#D4B47C]/40" />
+            </span>
+
+            <span className="relative z-10 block pl-2.5 sm:pl-3 my-auto pr-12 sm:pr-14">
+              <span
+                aria-hidden="true"
+                className="block w-12 sm:w-14 h-[2.5px] mb-3.5 sm:mb-5"
+                style={{ backgroundColor: brief.accentHex }}
+              />
+              <span className="block font-display text-2xl sm:text-[36px] leading-[1.0] text-[#F0ECE4] drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]">
+                {brief.title}
+              </span>
+              <span className="block mt-2 sm:mt-3 text-[12px] sm:text-[13.5px] leading-[1.52] sm:leading-[1.58] text-[#CBC5BB] max-w-[26ch]">
+                {brief.creed}
+              </span>
+            </span>
+
+            <span className="relative z-10 pl-2.5 sm:pl-3 pt-3 sm:pt-4 border-t border-[#F0ECE4]/16 flex items-center justify-between font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.18em]">
+              <span className="text-[#B8B2A8]">The Velvet Syndicate</span>
+              <span className="text-[#D4B47C]">Open Volume →</span>
+            </span>
+          </motion.span>
+        </button>
+      </div>
+    </motion.div>
+  );
+}
+
+export function DossiersSection({ onOpenArchive }: DossiersSectionProps) {
+  const runwayRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+
+  const [activeBookIdx, setActiveBookIdx] = useState(0);
+
+  const factionBriefs = useMemo(() => getFactionBriefs(ROLE_LIST), []);
+
+  const { scrollYProgress } = useScroll({
+    target: runwayRef,
+    offset: ['start start', 'end end'],
+  });
+
+  // Crisp damped spring turns stepped mouse-wheel scroll into velvety motion without lag
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 210,
+    damping: 30,
+    mass: 0.18,
+    restDelta: 0.0005,
+  });
+
+  const syncBookFromProgress = (latest: number) => {
+    const next = latest < 0.34 ? 0 : latest < 0.68 ? 1 : 2;
+    setActiveBookIdx((prev) => (prev === next ? prev : next));
+  };
+
+  // Drive both activeBookIdx AND live crest-sync from smoothProgress so
+  // the golden crest turns and tilts 100% hand-in-hand with each 3D hardcover!
+  useMotionValueEvent(smoothProgress, 'change', (latest) => {
+    syncBookFromProgress(latest);
+    window.dispatchEvent(new Event('tvs-dock-change'));
+  });
+
+  useEffect(() => {
+    const syncInitial = () => {
+      const runway = runwayRef.current;
+      if (!runway) return;
+      const rect = runway.getBoundingClientRect();
+      const scrollable = Math.max(1, runway.offsetHeight - window.innerHeight);
+      const raw = Math.min(1, Math.max(0, -rect.top / scrollable));
+      syncBookFromProgress(raw);
+    };
+    syncInitial();
+    window.addEventListener('resize', syncInitial, { passive: true });
+    return () => {
+      window.removeEventListener('resize', syncInitial);
+    };
+  }, []);
+
+  useEffect(() => {
+    window.dispatchEvent(new Event('tvs-dock-change'));
+  }, [activeBookIdx]);
+
+  const progressScaleX = useTransform(smoothProgress, [0, 1], [0.1, 1]);
+  const activeBrief = factionBriefs[activeBookIdx] ?? factionBriefs[0]!;
+
+  const jumpToBook = (idx: number) => {
+    parlorAudio.playFoley('paper');
+    const runway = runwayRef.current;
+    if (!runway) return;
+    const runwayTop = runway.getBoundingClientRect().top + window.scrollY;
+    const scrollable = Math.max(0, runway.offsetHeight - window.innerHeight);
+    const targetFraction = idx === 0 ? 0.08 : idx === 1 ? 0.52 : 0.92;
+    window.scrollTo({
+      top: runwayTop + scrollable * targetFraction,
+      behavior: 'smooth',
+    });
+  };
+
+  const handleOpenVolumeArchive = (faction: Faction | 'all') => {
+    parlorAudio.playFoley('paper');
+    onOpenArchive(faction);
   };
 
   return (
-    <section id="dossiers" className="w-full bg-[#060607] border-b border-[#F0ECE4]/12">
-      {/* Part A — Theatrical 3D Story Opening: Cursor-Driven Spotlight + 3 Physical Casebooks */}
-      <div
-        ref={spotlightRef}
-        onPointerMove={handleSpotlightMove}
-        style={
-          {
-            '--mx': '50%',
-            '--my': '38%',
-          } as React.CSSProperties
-        }
-        className="relative overflow-hidden py-20 lg:py-28 border-b border-[#F0ECE4]/12"
-      >
-        {/* Cursor-driven candlelit brass spotlight illuminating subtle evidence markings */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(560px circle at var(--mx) var(--my), rgba(212, 180, 124, 0.11), rgba(166, 28, 38, 0.03) 45%, transparent 72%)',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-20"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, rgba(212,180,124,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(212,180,124,0.06) 1px, transparent 1px)',
-            backgroundSize: '96px 96px',
-            maskImage: 'radial-gradient(460px circle at var(--mx) var(--my), black, transparent 78%)',
-            WebkitMaskImage:
-              'radial-gradient(460px circle at var(--mx) var(--my), black, transparent 78%)',
-          }}
-        />
-
-        <div className="relative z-10 max-w-[1440px] mx-auto px-6 lg:px-14 space-y-14">
-          <div className="max-w-3xl space-y-4">
-            <p className="tabular-mono text-[11px] uppercase tracking-[0.24em] text-[#D4B47C]">
-              THREE FACTIONS · ONE TABLE · {ROLE_LIST.length} CLASSIFIED FILES
-            </p>
-            <h2 className="font-display headline-balance text-[clamp(2.5rem,5vw,4.75rem)] leading-[0.96] tracking-[-0.03em] text-[#F0ECE4]">
-              The Suspect <span className="italic text-[#D4B47C]">Dossiers</span>
-            </h2>
-            <p className="text-[16px] leading-[1.65] text-[#A8A39B] max-w-[58ch]">
-              Every guest arrives with a cover story. Open a volume to inspect the factions hunting
-              each other in the dark.
-            </p>
-          </div>
-
-          {/* Three Interactive 3D Physical Casebooks */}
-          <div className="casebook-scene flex lg:grid lg:grid-cols-3 gap-8 overflow-x-auto lg:overflow-visible snap-x snap-mandatory pb-4 lg:pb-0">
-            {CASEBOOKS.map((book, idx) => {
-              const count = getRolesByFaction(book.faction).length;
-              const isSelected = factionFilter === book.faction;
-              return (
-                <button
-                  key={book.faction}
-                  type="button"
-                  data-open={isSelected ? 'true' : 'false'}
-                  data-parallax-book={idx === 1 ? 'center' : 'side'}
-                  onMouseEnter={() => playParlorSfx('paper')}
-                  onClick={() => {
-                    playParlorSfx('paper');
-                    setFactionFilter(isSelected ? 'all' : book.faction);
-                    setCardFlipped(false);
-                    deskRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }}
-                  className="casebook-group snap-center shrink-0 w-[290px] sm:w-[320px] lg:w-auto text-left relative will-change-transform focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4B47C]"
-                >
-                  <div className="relative h-[360px] w-full pr-3">
-                    <div
-                      aria-hidden="true"
-                      className="paper-edge-block absolute top-2 bottom-2 right-0 w-3 border-y border-r border-[#8E8A84]/45"
-                    />
-                    <div className="absolute inset-y-1.5 left-1 right-3 border border-[#F0ECE4]/16 overflow-hidden p-6 flex flex-col justify-between bg-[#09090B]">
-                      <img
-                        src={
-                          book.faction === 'town'
-                            ? '/noir/vol-town.jpg'
-                            : book.faction === 'syndicate'
-                            ? '/noir/vol-syndicate.jpg'
-                            : '/noir/vol-neutral.jpg'
-                        }
-                        alt=""
-                        aria-hidden="true"
-                        className="absolute inset-0 w-full h-full object-cover opacity-55"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#070708]/95 via-[#070708]/55 to-[#070708]/65" />
-                      <span className="relative z-10 tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
-                        INSIDE {book.vol}
-                      </span>
-                      <p className="relative z-10 font-display italic text-lg text-[#F0ECE4] leading-snug">
-                        “{book.creed}”
-                      </p>
-                      <span className="relative z-10 tabular-mono text-[10px] uppercase tracking-[0.18em] text-[#D4B47C]">
-                        FILTER {count} FILES →
-                      </span>
-                    </div>
-
-                    {/* 3D Swinging Hard Cover */}
-                    <div
-                      className={`casebook-cover relative h-full w-full bg-[#0E0E10] border p-7 flex flex-col justify-between ${
-                        isSelected ? 'border-[#D4B47C]' : 'border-[#D4B47C]/28'
-                      }`}
-                    >
-                      {/* Debossed brass spine ridge */}
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-y-0 left-0 w-4 border-r border-[#D4B47C]/25 bg-gradient-to-r from-[#18171B] to-[#0B0B0D]"
-                      />
-
-                      <div className="pl-4 flex items-center justify-between tabular-mono text-[11px] uppercase tracking-[0.2em]">
-                        <span className="text-[#8E8A84]">{book.vol}</span>
-                        <span className="text-[#D4B47C]">{count} FILES</span>
-                      </div>
-
-                      <div className="pl-4 space-y-3 my-auto">
-                        <div
-                          className="w-10 h-[2px]"
-                          style={{ backgroundColor: book.accentHex }}
-                        />
-                        <h3 className="font-display text-3xl text-[#F0ECE4] tracking-[0.04em]">
-                          {book.title}
-                        </h3>
-                        <p className="text-xs text-[#A8A39B] leading-relaxed">{book.creed}</p>
-                      </div>
-
-                      <div className="pl-4 pt-4 border-t border-[#F0ECE4]/10 flex items-center justify-between tabular-mono text-[10px] uppercase tracking-[0.18em]">
-                        <span className={isSelected ? 'text-[#D4B47C]' : 'text-[#8E8A84]'}>
-                          {isSelected ? 'ACTIVE FILTER' : 'HOVER TO OPEN'}
-                        </span>
-                        <span className="text-[#F0ECE4]">→</span>
-                      </div>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {factionFilter !== 'all' && (
-            <div>
-              <button
-                type="button"
-                onClick={() => setFactionFilter('all')}
-                className="tabular-mono text-[11px] uppercase tracking-[0.18em] text-[#D4B47C] hover:text-[#F0ECE4] border-b border-[#D4B47C]/50 pb-1"
-              >
-                Reset to All Factions ({ROLE_LIST.length}) ↻
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Part B — Live Split Dossier Desk (Master-Detail Broadsheet) */}
-      <div
-        ref={deskRef}
-        className="max-w-[1440px] mx-auto lg:border-x border-[#F0ECE4]/12 grid grid-cols-1 lg:grid-cols-12"
-      >
-        {/* Left Column (lg:col-span-5) — The Suspect Index */}
-        <div className="lg:col-span-5 lg:border-r border-[#F0ECE4]/12 flex flex-col bg-[#070708]">
-          {/* Filter & Search Rail */}
-          <div className="p-4 lg:p-6 border-b border-[#F0ECE4]/12 space-y-4">
-            <div className="flex items-center gap-2.5 border border-[#F0ECE4]/16 bg-[#0C0C0E] px-3.5 py-2.5">
-              <Search className="w-3.5 h-3.5 text-[#D4B47C] shrink-0" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filter by role, ability, or bluff…"
-                className="w-full bg-transparent text-xs text-[#F0ECE4] placeholder:text-[#8E8A84] focus:outline-none"
+    <section
+      id="dossiers"
+      className="bg-[#060607] border-b border-[#F0ECE4]/12 overflow-x-clip scroll-mt-[80px] md:scroll-mt-[96px]"
+    >
+      <div className="max-w-[1440px] mx-auto border-x border-[#F0ECE4]/10">
+        {/* Continuously Scrubbed In-Place 3D Casebook Stack */}
+        <div ref={runwayRef} className="relative min-h-[260vh]">
+          <div
+            ref={stageRef}
+            onPointerMove={(e) => {
+              const el = stageRef.current;
+              if (!el) return;
+              const rect = el.getBoundingClientRect();
+              const x = ((e.clientX - rect.left) / rect.width) * 100;
+              const y = ((e.clientY - rect.top) / rect.height) * 100;
+              el.style.setProperty('--spot-x', `${x.toFixed(1)}%`);
+              el.style.setProperty('--spot-y', `${y.toFixed(1)}%`);
+              el.style.setProperty('--spot-o', '0.16');
+            }}
+            onPointerLeave={() => {
+              stageRef.current?.style.setProperty('--spot-o', '0.09');
+            }}
+            style={
+              {
+                '--spot-x': '50%',
+                '--spot-y': '45%',
+                '--spot-o': '0.09',
+              } as React.CSSProperties
+            }
+            className="sticky top-[74px] sm:top-[88px] md:top-[96px] min-h-[calc(100vh-84px)] md:min-h-[calc(100vh-96px)] flex flex-col justify-start lg:justify-center px-5 sm:px-10 lg:px-14 py-4 sm:py-8 lg:py-10 pb-16 lg:pb-10 overflow-hidden"
+          >
+            {/* Atmospheric Noir Archive Background Photography Cross-Fading by Active Faction */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden"
+            >
+              <img
+                src={NOIR_ART_ASSETS.actMidnight}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.22] scale-[1.03] grayscale"
+              />
+              {factionBriefs.map((brief, idx) => (
+                <img
+                  key={brief.id}
+                  src={brief.plateSrc}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-700 ease-out ${
+                    activeBookIdx === idx
+                      ? 'opacity-[0.38] scale-[1.02]'
+                      : 'opacity-0 scale-[1.08]'
+                  }`}
+                />
+              ))}
+              {/* Sculpted Darkroom Scrim & Faction Candlelight Bloom */}
+              <div className="absolute inset-0 bg-gradient-to-b from-[#060607]/90 via-[#060607]/58 to-[#060607]/94" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#060607]/88 via-transparent to-[#060607]/88" />
+              <div
+                className="absolute inset-0 transition-all duration-700"
+                style={{
+                  background: `radial-gradient(ellipse 58% 54% at 50% 48%, ${activeBrief.accentHex}34, rgba(212, 180, 124, 0.10) 48%, transparent 76%)`,
+                }}
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 tabular-mono text-[11px]">
-              <div className="flex items-center gap-3">
-                {(['all', 'town', 'syndicate', 'neutral'] as const).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => {
-                      playParlorSfx('click');
-                      setFactionFilter(f);
-                    }}
-                    className={`uppercase tracking-[0.14em] pb-0.5 border-b transition-colors ${
-                      factionFilter === f
-                        ? 'text-[#F0ECE4] border-[#D4B47C]'
-                        : 'text-[#8E8A84] border-transparent hover:text-[#F0ECE4]'
-                    }`}
-                  >
-                    {f === 'all' ? 'All' : f}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                {(['all', 1, 2, 3] as const).map((t) => (
-                  <button
-                    key={String(t)}
-                    type="button"
-                    onClick={() => {
-                      playParlorSfx('click');
-                      setTierFilter(t);
-                    }}
-                    className={`uppercase tracking-[0.12em] transition-colors ${
-                      tierFilter === t ? 'text-[#D4B47C]' : 'text-[#8E8A84] hover:text-[#F0ECE4]'
-                    }`}
-                  >
-                    {t === 'all' ? 'All Tiers' : `T${TIER_LABEL[t]}`}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Scrollable Typographic Index */}
-          <div className="max-h-[420px] lg:max-h-[600px] overflow-y-auto divide-y divide-[#F0ECE4]/10">
-            {filteredRoles.length === 0 ? (
-              <div className="p-8 text-center text-sm text-[#8E8A84]">
-                No dossiers match that filter.
-              </div>
-            ) : (
-              filteredRoles.map((role, idx) => {
-                const isActive = role.id === activeRole.id;
-                return (
-                  <button
-                    key={role.id}
-                    type="button"
-                    onMouseEnter={() => {
-                      if (role.id !== selectedId) {
-                        setSelectedId(role.id);
-                        setCardFlipped(false);
-                      }
-                    }}
-                    onClick={() => {
-                      playParlorSfx('paper');
-                      setSelectedId(role.id);
-                      setCardFlipped(false);
-                    }}
-                    className={`w-full py-3.5 px-6 flex items-center justify-between gap-4 text-left transition-colors relative ${
-                      isActive ? 'bg-[#121215]' : 'hover:bg-[#0D0D10]'
-                    }`}
-                  >
-                    {isActive && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-y-0 left-0 w-[2px] bg-[#D4B47C]"
-                      />
-                    )}
-                    <div className="flex items-baseline gap-4 min-w-0">
-                      <span className="tabular-mono text-[11px] text-[#8E8A84]">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <span className="text-sm font-medium text-[#F0ECE4] truncate">
-                        {role.name}
-                      </span>
-                    </div>
-                    <span className="tabular-mono text-[10px] uppercase tracking-[0.16em] text-[#8E8A84] shrink-0">
-                      {role.faction} · Tier {TIER_LABEL[role.tier]}
-                    </span>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </div>
-
-        {/* Right Column (lg:col-span-7) — Live Classified Preview (Punchy Front Sheet) */}
-        <div className="lg:col-span-7 bg-[#0B0B0D] p-6 lg:p-10 grid grid-cols-1 xl:grid-cols-12 gap-8 items-center">
-          {/* 3D Shader Role Card */}
-          <div data-parallax-float className="xl:col-span-6 flex flex-col items-center will-change-transform">
-            <SyndicateHoloCard
-              role={activeRole}
-              flipped={cardFlipped}
-              onToggleFlip={() => setCardFlipped((v) => !v)}
-              heightClassName="h-[390px] sm:h-[440px]"
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(560px circle at var(--spot-x) var(--spot-y), rgba(212, 180, 124, var(--spot-o)), rgba(166, 28, 38, 0.06) 45%, transparent 74%)',
+              }}
             />
-          </div>
 
-          {/* Punchy Dossier Copy */}
-          <div className="xl:col-span-6 space-y-6">
-            <div className="space-y-2">
-              <p className="tabular-mono text-[10px] uppercase tracking-[0.22em] text-[#D4B47C]">
-                CASE FILE #{String(activeIndexInFiltered + 1).padStart(2, '0')} ·{' '}
-                {activeRole.faction.toUpperCase()} · TIER {TIER_LABEL[activeRole.tier]}
-              </p>
-              <h3 className="font-display text-[clamp(1.75rem,2.8vw,2.5rem)] leading-[1.04] text-[#F0ECE4]">
-                {activeRole.name}
-              </h3>
-              <p className="font-display italic text-lg text-[#D4B47C]">“{activeRole.tagline}”</p>
+            {/* Header Row + Synchronized Faction Tabs Using Real Faction Names */}
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-3.5 sm:gap-5">
+              <div>
+                <h2 className="font-display text-[clamp(1.85rem,4.3vw,4rem)] font-medium leading-[0.98] tracking-[-0.03em] text-[#F0ECE4] [text-wrap:balance] drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]">
+                  The Suspect <span className="italic text-[#D4B47C]">Dossiers</span>
+                </h2>
+              </div>
+
+              <div className="flex items-center justify-between lg:justify-end gap-3 sm:gap-5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {factionBriefs.map((brief, idx) => {
+                    const isCurrent = activeBookIdx === idx;
+                    return (
+                      <button
+                        key={brief.id}
+                        type="button"
+                        onClick={() => jumpToBook(idx)}
+                        className={`px-2.5 sm:px-3.5 py-1.5 sm:py-2 font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.16em] border transition-colors cursor-pointer whitespace-nowrap ${
+                          isCurrent
+                            ? 'border-[#D4B47C] bg-[#D4B47C] text-[#070708] font-semibold shadow-[0_6px_20px_rgba(212,180,124,0.28)]'
+                            : 'border-[#F0ECE4]/20 bg-[#0B0B0E]/85 text-[#B8B2A8] hover:text-[#F0ECE4] hover:border-[#D4B47C]/50'
+                        }`}
+                      >
+                        {brief.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-1.5 pt-4 border-t border-[#F0ECE4]/12">
-              <p className="tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#8E8A84]">
-                NIGHT ABILITY
-              </p>
-              <p className="text-sm leading-[1.65] text-[#F0ECE4]/90">{activeRole.ability}</p>
-            </div>
+            {/* Centered Continuous 3D Stacked Casebook Stage */}
+            <div className="relative z-10 mt-5 sm:mt-8 lg:mt-10 flex flex-col items-center justify-center">
+              <div className="relative w-full max-w-[340px] sm:max-w-[430px] h-[250px] sm:h-[360px] lg:h-[405px]">
+                {factionBriefs.map((brief, idx) => (
+                  <ScrubbedCasebookLayer
+                    key={brief.id}
+                    brief={brief}
+                    idx={idx}
+                    progress={smoothProgress}
+                    isCurrent={activeBookIdx === idx}
+                    onSelect={handleOpenVolumeArchive}
+                  />
+                ))}
+              </div>
 
-            <div className="space-y-1.5 pt-4 border-t border-[#F0ECE4]/12">
-              <p className="tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
-                BLUFF ANGLE
-              </p>
-              <p className="text-sm leading-[1.65] text-[#A8A39B]">{activeRole.howToBluff}</p>
-            </div>
+              {/* Clean Dual Action Bar (Open Active Volume + View All 39 Roles) & Scroll Progress */}
+              <div className="mt-5 sm:mt-7 w-full max-w-[460px] space-y-3.5">
+                <div className="flex flex-wrap sm:flex-nowrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    data-testid="dossiers-open-volume-btn"
+                    onClick={() => handleOpenVolumeArchive(activeBrief.id)}
+                    className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-[2px] border border-[#D4B47C]/65 bg-[#09090C]/85 hover:bg-[#D4B47C] text-[#F0ECE4] hover:text-[#070708] font-mono text-[10px] sm:text-[10.5px] font-semibold uppercase tracking-[0.16em] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <span>
+                      Open {activeBrief.title} ({activeBrief.count})
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
 
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  playParlorSfx('paper');
-                  setModalOpen(true);
-                }}
-                className="px-6 py-3.5 min-h-[46px] rounded-[2px] border border-[#D4B47C]/55 hover:bg-[#D4B47C] text-[#F0ECE4] hover:text-[#070708] text-xs font-semibold uppercase tracking-[0.16em] transition-colors"
-              >
-                Open Full Case File →
-              </button>
+                  <button
+                    type="button"
+                    data-testid="dossiers-view-all-stage-btn"
+                    onClick={() => handleOpenVolumeArchive('all')}
+                    className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-[2px] bg-[#D4B47C] hover:bg-[#E4C994] text-[#070708] font-mono text-[10px] sm:text-[10.5px] font-semibold uppercase tracking-[0.16em] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <span>View All {ROLE_LIST.length} Roles</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="pt-2.5 border-t border-[#F0ECE4]/14 space-y-2">
+                  <div className="flex items-center justify-between font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.18em] text-[#B4AEA4]">
+                    <span>Scroll Through All 3 Volumes</span>
+                    <span className="text-[#D4B47C] tabular-nums">
+                      0{activeBookIdx + 1} / 03
+                    </span>
+                  </div>
+                  <div className="h-[2px] w-full bg-[#F0ECE4]/15 overflow-hidden">
+                    <motion.div
+                      style={{ scaleX: progressScaleX, transformOrigin: 'left' }}
+                      className="h-full w-full bg-[#D4B47C] will-change-transform"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
-
-      {/* Part C — Deep Classified Case File Modal */}
-      {modalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Full case file for ${activeRole.name}`}
-          className="fixed inset-0 z-[85] bg-[#070708]/92 backdrop-blur-md flex items-center justify-center p-4"
-          onClick={() => setModalOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-5xl max-h-[90vh] overflow-y-auto bg-[#0B0B0D] border border-[#F0ECE4]/18 rounded-[2px] pr-2"
-          >
-            {/* Layered paper-stack right edge */}
-            <div
-              aria-hidden="true"
-              className="paper-edge-block hidden sm:block absolute top-3 bottom-3 right-0 w-2 opacity-60"
-            />
-
-            {/* Top Bar */}
-            <div className="sticky top-0 z-10 bg-[#0B0B0D]/95 backdrop-blur-md px-6 sm:px-8 py-4 border-b border-[#F0ECE4]/14 flex items-center justify-between gap-4">
-              <span className="tabular-mono text-[11px] uppercase tracking-[0.2em] text-[#D4B47C]">
-                CLASSIFIED DOSSIER · {String(activeIndexInFiltered + 1).padStart(2, '0')} /{' '}
-                {filteredRoles.length}
-              </span>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (filteredRoles.length <= 1) return;
-                    const prev =
-                      filteredRoles[
-                        (activeIndexInFiltered - 1 + filteredRoles.length) % filteredRoles.length
-                      ]!;
-                    playParlorSfx('paper');
-                    setSelectedId(prev.id);
-                    setCardFlipped(false);
-                  }}
-                  className="inline-flex items-center gap-1 px-3 py-2 border border-[#F0ECE4]/16 hover:border-[#D4B47C] tabular-mono text-[11px] text-[#F0ECE4]"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" /> Prev
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (filteredRoles.length <= 1) return;
-                    const next =
-                      filteredRoles[(activeIndexInFiltered + 1) % filteredRoles.length]!;
-                    playParlorSfx('paper');
-                    setSelectedId(next.id);
-                    setCardFlipped(false);
-                  }}
-                  className="inline-flex items-center gap-1 px-3 py-2 border border-[#F0ECE4]/16 hover:border-[#D4B47C] tabular-mono text-[11px] text-[#F0ECE4]"
-                >
-                  Next <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="w-9 h-9 inline-flex items-center justify-center border border-[#F0ECE4]/16 hover:border-[#D4B47C] text-[#A8A39B] hover:text-[#F0ECE4] ml-2"
-                  aria-label="Close case file"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-              {/* Left — 3D Card + Tabular Tactical Specs */}
-              <div className="lg:col-span-5 space-y-6">
-                <SyndicateHoloCard
-                  role={activeRole}
-                  flipped={cardFlipped}
-                  onToggleFlip={() => setCardFlipped((v) => !v)}
-                  heightClassName="h-[380px]"
-                />
-
-                <dl className="divide-y divide-[#F0ECE4]/12 border-y border-[#F0ECE4]/12 tabular-mono text-xs">
-                  <div className="py-2.5 flex items-center justify-between">
-                    <dt className="text-[#8E8A84]">NIGHT PRIORITY</dt>
-                    <dd className="text-[#F0ECE4]">
-                      {activeRole.nightPriority > 0 ? `STAGE 0${activeRole.nightPriority}` : 'DAY ONLY'}
-                    </dd>
-                  </div>
-                  <div className="py-2.5 flex items-center justify-between">
-                    <dt className="text-[#8E8A84]">PASSIVE DEFENSE</dt>
-                    <dd className="text-[#F0ECE4]">
-                      {DEFENSE_LABEL[activeRole.passiveDefense] ?? `TIER ${activeRole.passiveDefense}`}
-                    </dd>
-                  </div>
-                  <div className="py-2.5 flex items-center justify-between">
-                    <dt className="text-[#8E8A84]">PHYSICAL VISITOR</dt>
-                    <dd className="text-[#F0ECE4]">{activeRole.isPhysicalVisitor ? 'YES' : 'NO'}</dd>
-                  </div>
-                  <div className="py-2.5 flex items-center justify-between">
-                    <dt className="text-[#8E8A84]">POWER WEIGHT</dt>
-                    <dd className="text-[#D4B47C]">
-                      {activeRole.powerWeight > 0
-                        ? `+${activeRole.powerWeight.toFixed(1)}`
-                        : activeRole.powerWeight.toFixed(1)}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-
-              {/* Right — Complete Classified Breakdown */}
-              <div className="lg:col-span-7 space-y-6">
-                <div className="space-y-1.5">
-                  <p className="tabular-mono text-[11px] uppercase tracking-[0.2em] text-[#D4B47C]">
-                    {activeRole.faction.toUpperCase()} · TIER {TIER_LABEL[activeRole.tier]}
-                  </p>
-                  <h3 className="font-display text-4xl text-[#F0ECE4]">{activeRole.name}</h3>
-                  <p className="font-display italic text-xl text-[#D4B47C]">“{activeRole.tagline}”</p>
-                </div>
-
-                <div className="space-y-2 pt-4 border-t border-[#F0ECE4]/12">
-                  <p className="tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
-                    FULL ABILITY MECHANICS
-                  </p>
-                  <p className="text-sm leading-[1.7] text-[#F0ECE4]/90">{activeRole.ability}</p>
-                </div>
-
-                <div className="space-y-2 pt-4 border-t border-[#F0ECE4]/12">
-                  <p className="tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
-                    HOW TO BLUFF
-                  </p>
-                  <p className="text-sm leading-[1.7] text-[#A8A39B]">{activeRole.howToBluff}</p>
-                </div>
-
-                <div className="space-y-2 pt-4 border-t border-[#F0ECE4]/12">
-                  <p className="tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
-                    HOW TO COUNTER
-                  </p>
-                  <p className="text-sm leading-[1.7] text-[#A8A39B]">{activeRole.howToCounter}</p>
-                </div>
-
-                {activeRole.edgeCases.length > 0 && (
-                  <div className="space-y-3 pt-4 border-t border-[#F0ECE4]/12">
-                    <p className="tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
-                      KNOWN EDGE CASES &amp; RULINGS
-                    </p>
-                    <ol className="space-y-2 text-sm text-[#A8A39B]">
-                      {activeRole.edgeCases.map((rule, i) => (
-                        <li key={rule} className="flex gap-3 leading-relaxed">
-                          <span className="tabular-mono text-xs text-[#D4B47C] shrink-0">
-                            {String(i + 1).padStart(2, '0')}.
-                          </span>
-                          <span>{rule}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 }

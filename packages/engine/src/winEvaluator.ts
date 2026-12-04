@@ -154,7 +154,7 @@ export function evaluateWinCondition(
       return {
         winner: 'town',
         coWinnerIds: getCoWinnerIds(players, 'town'),
-        reason: 'All Syndicate members are eliminated — Final Contract triggered! The Syndicate has 30 seconds to identify the Detective or Informant.',
+        reason: 'All Syndicate members are eliminated: Final Contract triggered! The Syndicate has 30 seconds to identify the Detective or Informant.',
         finalContractPending: true,
       };
     }

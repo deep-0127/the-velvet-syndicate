@@ -308,6 +308,7 @@ export interface GameState extends GameStateSnapshot {
 export type ScriptVibe =
   | 'classic_noir'
   | 'smoke_and_mirrors'
+  | 'velvet_tribunal'
   | 'bloodbath'
   | 'chaos_and_wildcards';
 

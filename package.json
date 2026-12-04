@@ -12,7 +12,8 @@
     "build": "npm run build --workspace=@velvet/engine && npm run build --workspace=@velvet/web",
     "test": "npm run test --workspace=@velvet/engine",
     "test:watch": "npm run test:watch --workspace=@velvet/engine",
-    "typecheck": "npm run typecheck --workspace=@velvet/engine && npm run typecheck --workspace=@velvet/web"
+    "typecheck": "npm run typecheck --workspace=@velvet/engine && npm run typecheck --workspace=@velvet/web",
+    "lint": "npm run typecheck"
   },
   "engines": {
     "node": ">=20.0.0"

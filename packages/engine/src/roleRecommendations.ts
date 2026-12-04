@@ -3,13 +3,6 @@ import { getRoleDef, ROLE_LIST } from './roles';
 import { evaluateLineupBalance, VIBE_POOLS } from './scriptComposer';
 import type { GameSettings, RoleId, RoleSwapRecommendation, ScriptVibe } from './types';
 
-const VIBE_LABELS: Record<ScriptVibe, string> = {
-  classic_noir: 'Classic Noir',
-  smoke_and_mirrors: 'Smoke & Mirrors',
-  bloodbath: 'Bloodbath',
-  chaos_and_wildcards: 'Chaos & Wildcards',
-};
-
 /**
  * Ranks all 39 roles as swap alternatives for `currentRoles[slotIndex]`,
  * factoring in the active game mode (vibe), projected Town vs. Syndicate balance,
@@ -92,7 +85,7 @@ export function getRoleSwapRecommendations(params: {
     const duplicateCount = otherRoles.filter((r) => r === def.id).length;
     if (duplicateCount > 0 && def.id !== 'citizen' && def.id !== 'mafioso') {
       score -= 26;
-      caution = `Already in lineup (${def.name}) — stacking duplicates narrows claim space.`;
+      caution = `Already in lineup (${def.name}). Stacking duplicates narrows claim space.`;
     }
 
     // 5. Hard gameplay guardrails (flag broken swaps clearly!)
@@ -101,7 +94,7 @@ export function getRoleSwapRecommendations(params: {
     );
     if (!candidateHasKiller) {
       score -= 60;
-      caution = 'Removes the last Syndicate killer—Syndicate would have no night kill.';
+      caution = 'Removes the last Syndicate killer. Syndicate would have no night kill.';
     }
 
     if (
@@ -111,7 +104,7 @@ export function getRoleSwapRecommendations(params: {
       !otherSet.has('sheriff')
     ) {
       score -= 35;
-      caution = `No Detective or Sheriff in your current lineup—${def.name}’s misdirection won’t trigger.`;
+      caution = `No Detective or Sheriff in your current lineup, so ${def.name}’s misdirection won’t trigger.`;
     }
 
     if (def.id === 'poisoner' && otherTownInfo.length === 0 && !hasTownProtect) {
@@ -125,7 +118,7 @@ export function getRoleSwapRecommendations(params: {
         score += 10;
         const killerName = getRoleDef(otherSyndicateKillers[0]!).name;
         reasons.push(
-          `Pairs directly with ${killerName} to scrub eliminated roles and open bluff space${inVibe ? ` in ${VIBE_LABELS[vibe]}` : ''}.`
+          `Pairs directly with ${killerName} to scrub eliminated roles and open bluff space${inVibe ? ` in ${pools.label}` : ''}.`
         );
       } else if (def.id === 'sleeper_agent' && otherSyndicate.length > 0) {
         score += 9;
@@ -151,7 +144,7 @@ export function getRoleSwapRecommendations(params: {
           .map((r) => getRoleDef(r).name)
           .join(' & ');
         reasons.push(
-          `Silently corrupts ${targetNames || 'Town protection'} without a block warning—signature ${VIBE_LABELS[vibe]} paranoia.`
+          `Silently corrupts ${targetNames || 'Town protection'} without a block warning, adding signature ${pools.label} paranoia.`
         );
       } else if (def.id === 'framer' && (otherSet.has('detective') || otherSet.has('sheriff'))) {
         score += 9;
@@ -217,11 +210,11 @@ export function getRoleSwapRecommendations(params: {
         }
       } else if (inVibe) {
         reasons.push(
-          `Natural ${VIBE_LABELS[vibe]} fit (${def.faction}) that shifts balance to ${projBal.townPct}% Town / ${projBal.syndicatePct}% Syndicate.`
+          `Natural ${pools.label} fit (${def.faction}) that shifts balance to ${projBal.townPct}% Town / ${projBal.syndicatePct}% Syndicate.`
         );
       } else {
         reasons.push(
-          `Cross-mode ${def.faction} swap (${def.tagline.toLowerCase()}) — projects ${projBal.townPct}% Town / ${projBal.syndicatePct}% Syndicate.`
+          `Cross-mode ${def.faction} swap (${def.tagline.toLowerCase()}): projects ${projBal.townPct}% Town / ${projBal.syndicatePct}% Syndicate.`
         );
       }
     }

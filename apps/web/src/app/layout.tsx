@@ -1,38 +1,16 @@
-import type { Metadata, Viewport } from 'next';
-import { Bodoni_Moda, IBM_Plex_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import type { Metadata } from 'next';
 import './globals.css';
 
-const bodoniModa = Bodoni_Moda({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  style: ['normal', 'italic'],
-  variable: '--font-display',
-  display: 'swap',
-});
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-sans',
-  display: 'swap',
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-mono',
-  display: 'swap',
-});
-
 export const metadata: Metadata = {
-  title: 'The Velvet Syndicate — Nocturnal Social Deduction',
+  title: 'The Velvet Syndicate · Theatrical Social Deduction After Dark',
   description:
-    'Stage high-tension Mafia nights for 4 to 20 guests — live on every phone via QR or offline from a single host device.',
-};
-
-export const viewport: Viewport = {
-  themeColor: '#070708',
-  viewportFit: 'cover',
+    'An invitation to belong. A temptation to betray. Stage social deduction nights for 4 to 20 guests live on every phone via QR or offline from a single host device.',
+  openGraph: {
+    title: 'The Velvet Syndicate · Theatrical Social Deduction After Dark',
+    description:
+      'Stage social deduction nights for 4 to 20 guests live on every phone via QR or offline from a single host device.',
+    type: 'website',
+  },
 };
 
 export default function RootLayout({
@@ -43,9 +21,21 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${bodoniModa.variable} ${plusJakartaSans.variable} ${ibmPlexMono.variable} dark scroll-smooth`}
+      suppressHydrationWarning
+      className="dark scroll-smooth"
     >
-      <body className="bg-[#070708] text-[#F0ECE4] font-sans antialiased selection:bg-[#A61C26] selection:text-[#F0ECE4] overflow-x-clip">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body
+        suppressHydrationWarning
+        className="bg-[#070708] text-[#F0ECE4] font-sans antialiased selection:bg-[#A61C26] selection:text-[#F0ECE4] overflow-x-hidden"
+      >
         {children}
       </body>
     </html>

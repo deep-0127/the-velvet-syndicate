@@ -726,10 +726,11 @@ describe('Event-Sourced Undo, Rewind & Restart Modes (Section 4D)', () => {
 });
 
 describe('Weighted Monte Carlo Script Composer ("The Matchmaker" — Section 6)', () => {
-  it('46. enforces hard rules across all 4 vibes and player counts (6 to 14)', () => {
+  it('46. enforces hard rules across all 5 vibes and player counts (6 to 14)', () => {
     const vibes = [
       'classic_noir',
       'smoke_and_mirrors',
+      'velvet_tribunal',
       'bloodbath',
       'chaos_and_wildcards',
     ] as const;

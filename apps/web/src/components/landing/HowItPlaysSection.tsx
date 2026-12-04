@@ -1,352 +1,496 @@
 'use client';
 
-import Image from 'next/image';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { playParlorSfx } from './ParlorAudioController';
+import { useEffect, useRef, useState } from 'react';
+import {
+  motion,
+  useMotionValueEvent,
+  useScroll,
+  useSpring,
+  useTransform,
+  type MotionValue,
+} from 'framer-motion';
+import { NOIR_ART_ASSETS } from '@/lib/landingData';
+import { parlorAudio } from '@/lib/parlorAudio';
 
 const ACTS = [
   {
     num: '01',
+    short: 'Deal',
+    label: 'ACT I · THE SECRET DEAL',
     title: 'The Secret Deal',
-    copy: 'Guests receive private roles in total secrecy — zero peeking, zero host slip-ups, and scripts auto-balanced for your exact headcount.',
-    image: '/noir/act-01-deal.jpg',
-    alt: 'Candlelit linen role card on dark felt beside a whiskey glass',
-    schematic: (
-      <svg viewBox="0 0 320 200" className="w-full h-full" aria-hidden="true">
-        <circle cx="160" cy="100" r="68" fill="none" stroke="#D4B47C" strokeWidth="0.75" strokeDasharray="3 4" opacity="0.6" />
-        <circle cx="160" cy="100" r="24" fill="none" stroke="#D4B47C" strokeWidth="0.75" opacity="0.5" />
-        <line x1="160" y1="22" x2="160" y2="178" stroke="#D4B47C" strokeWidth="0.5" opacity="0.3" />
-        <line x1="82" y1="100" x2="238" y2="100" stroke="#D4B47C" strokeWidth="0.5" opacity="0.3" />
-      </svg>
-    ),
+    copy: 'Every guest receives a classified identity in silence. Scripts auto-balance Town, Syndicate, and Neutrals for 4 to 20 seats, with zero peeking and zero host math.',
+    detail: 'Private dossier delivery · Auto-balanced factions · 4 to 20 seats',
+    image: NOIR_ART_ASSETS.actDeal,
+    alt: 'Black linen dossier envelope sealed with melted oxblood wax beside a whiskey glass and brass signet ring',
+    schematic: 'deal',
+    accentHex: '#C42430',
+    bloomGradient:
+      'radial-gradient(circle at 70% 36%, rgba(196, 36, 48, 0.56), rgba(212, 180, 124, 0.2) 48%, transparent 78%)',
   },
   {
     num: '02',
+    short: 'Midnight',
+    label: 'ACT II · MIDNIGHT ACTIONS',
     title: 'Midnight Actions',
-    copy: 'While the room falls silent, killers strike, doctors shield, investigators probe, and tricksters bend the truth — resolved automatically without math errors.',
-    image: '/noir/act-02-midnight.jpg',
-    alt: 'Vintage revolvers and dagger suspended under a single warm beam in smoke',
-    schematic: (
-      <svg viewBox="0 0 320 200" className="w-full h-full" aria-hidden="true">
-        <path d="M 48 156 A 112 112 0 0 1 272 156" fill="none" stroke="#D4B47C" strokeWidth="0.75" opacity="0.65" />
-        <path d="M 76 156 A 84 84 0 0 1 244 156" fill="none" stroke="#F0ECE4" strokeWidth="0.5" strokeDasharray="2 4" opacity="0.35" />
-        {[64, 112, 160, 208, 256].map((x, idx) => (
-          <circle
-            key={x}
-            cx={x}
-            cy={idx === 2 ? 52 : idx === 1 || idx === 3 ? 74 : 118}
-            r="3.5"
-            fill="#070708"
-            stroke="#D4B47C"
-            strokeWidth="0.9"
-          />
-        ))}
-      </svg>
-    ),
+    copy: 'Lights drop and the room falls still. Killers strike, Doctors shield, Detectives probe, and Poisoners twist clues, all resolved automatically in strict six-stage priority.',
+    detail: 'Silent night targets · Six-stage priority resolution · Zero host calculation',
+    image: NOIR_ART_ASSETS.actMidnight,
+    alt: 'Black leather gloves beside an antique brass skeleton key, pocket watch, and clothbound dossier in venetian shadows',
+    schematic: 'midnight',
+    accentHex: '#5D8FC4',
+    bloomGradient:
+      'radial-gradient(circle at 64% 34%, rgba(79, 121, 168, 0.6), rgba(212, 180, 124, 0.18) 50%, transparent 78%)',
   },
   {
     num: '03',
+    short: 'Dawn',
+    label: 'ACT III · DAWN & THE TRIAL',
     title: 'Dawn & The Trial',
-    copy: 'Morning headlines reveal who survived the night. Debate, accuse, call a vote, and expose the Syndicate before they outnumber the room.',
-    image: '/noir/act-03-dawn.jpg',
-    alt: 'Cool dawn light reaching an unfolded Midnight Gazette broadsheet on a dark table',
-    schematic: (
-      <svg viewBox="0 0 320 200" className="w-full h-full" aria-hidden="true">
-        <rect x="44" y="28" width="232" height="144" fill="none" stroke="#D4B47C" strokeWidth="0.75" opacity="0.55" />
-        <line x1="44" y1="50" x2="276" y2="50" stroke="#D4B47C" strokeWidth="0.75" opacity="0.55" />
-        <line x1="160" y1="50" x2="160" y2="172" stroke="#F0ECE4" strokeWidth="0.45" opacity="0.35" />
-      </svg>
-    ),
+    copy: 'Morning breaks in ink. The Midnight Gazette announces who fell overnight, opening ruthless debate, accusations, and a high-stakes vote before the Syndicate takes parity.',
+    detail: 'Morning broadsheet reveals · Open accusations · Majority trial ballot',
+    image: NOIR_ART_ASSETS.actDawn,
+    alt: 'Folded crime broadsheet newspaper beside a tarnished brass judge gavel and smoking brass ashtray',
+    schematic: 'dawn',
+    accentHex: '#D4B47C',
+    bloomGradient:
+      'radial-gradient(circle at 56% 36%, rgba(212, 180, 124, 0.56), rgba(166, 28, 38, 0.22) 52%, transparent 80%)',
   },
-];
+] as const;
 
-export function HowItPlaysSection() {
-  const router = useRouter();
-  const [activeMode, setActiveMode] = useState<'live' | 'tabletop'>('live');
-  const [showJoinInput, setShowJoinInput] = useState(false);
-  const [roomCode, setRoomCode] = useState('');
+type ActDef = (typeof ACTS)[number];
 
-  const cleanCode = roomCode.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+function ActBrassSchematic({ kind }: { kind: 'deal' | 'midnight' | 'dawn' }) {
+  if (kind === 'deal') {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 320 200"
+        className="w-full h-full stroke-[#D4B47C]/55 fill-none"
+      >
+        <circle cx="242" cy="84" r="46" strokeWidth="0.75" strokeDasharray="3 4" />
+        <circle cx="242" cy="84" r="32" strokeWidth="0.75" />
+        {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+          const rad = (deg * Math.PI) / 180;
+          const x = Number((242 + Math.cos(rad) * 46).toFixed(2));
+          const y = Number((84 + Math.sin(rad) * 46).toFixed(2));
+          return <circle key={deg} cx={x} cy={y} r="2.2" fill="#D4B47C" />;
+        })}
+        <line x1="20" y1="22" x2="112" y2="22" strokeWidth="0.75" />
+        <line x1="20" y1="22" x2="20" y2="44" strokeWidth="0.75" />
+      </svg>
+    );
+  }
+  if (kind === 'midnight') {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 320 200"
+        className="w-full h-full stroke-[#D4B47C]/55 fill-none"
+      >
+        <path d="M 36 140 Q 160 24 284 140" strokeWidth="0.75" strokeDasharray="4 4" />
+        <line x1="36" y1="140" x2="284" y2="140" strokeWidth="0.75" />
+        {[0, 1, 2, 3, 4, 5].map((step) => {
+          const x = 44 + step * 46;
+          return (
+            <g key={step}>
+              <line x1={x} y1="134" x2={x} y2="146" strokeWidth="0.9" />
+              <circle cx={x} cy="140" r="2" fill="#D4B47C" />
+            </g>
+          );
+        })}
+        <rect x="234" y="20" width="66" height="36" strokeWidth="0.75" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 320 200"
+      className="w-full h-full stroke-[#D4B47C]/55 fill-none"
+    >
+      <line x1="28" y1="30" x2="292" y2="30" strokeWidth="0.75" />
+      <line x1="28" y1="35" x2="292" y2="35" strokeWidth="0.75" />
+      <line x1="160" y1="35" x2="160" y2="165" strokeWidth="0.75" strokeDasharray="2 4" />
+      <circle cx="160" cy="100" r="34" strokeWidth="0.75" />
+      <line x1="126" y1="100" x2="194" y2="100" strokeWidth="0.75" />
+    </svg>
+  );
+}
+
+/**
+ * GPU-compositor-only scroll-scrubbed Act Layer.
+ * Uses only transform + opacity (including a pre-filtered static darkroom plate
+ * fading opacity over the color plate instead of per-frame CSS filter churn).
+ */
+function ScrubbedActLayer({
+  act,
+  idx,
+  progress,
+  isCurrent,
+}: {
+  act: ActDef;
+  idx: number;
+  progress: MotionValue<number>;
+  isCurrent: boolean;
+}) {
+  const y = useTransform(
+    progress,
+    idx === 0
+      ? [0, 0.26, 0.46, 1]
+      : idx === 1
+      ? [0, 0.24, 0.44, 0.62, 0.82, 1]
+      : [0, 0.6, 0.8, 1],
+    idx === 0
+      ? [0, 0, -48, -64]
+      : idx === 1
+      ? [72, 72, 0, 0, -48, -64]
+      : [76, 76, 0, 0]
+  );
+
+  const scale = useTransform(
+    progress,
+    idx === 0
+      ? [0, 0.26, 0.46, 1]
+      : idx === 1
+      ? [0, 0.24, 0.44, 0.62, 0.82, 1]
+      : [0, 0.6, 0.8, 1],
+    idx === 0
+      ? [1, 1, 0.92, 0.88]
+      : idx === 1
+      ? [0.92, 0.92, 1, 1, 0.92, 0.88]
+      : [0.92, 0.92, 1, 1]
+  );
+
+  const rotateX = useTransform(
+    progress,
+    idx === 0
+      ? [0, 0.26, 0.46, 1]
+      : idx === 1
+      ? [0, 0.24, 0.44, 0.62, 0.82, 1]
+      : [0, 0.6, 0.8, 1],
+    idx === 0
+      ? [0, 0, 8, 12]
+      : idx === 1
+      ? [-10, -10, 0, 0, 8, 12]
+      : [-10, -10, 0, 0]
+  );
+
+  const opacity = useTransform(
+    progress,
+    idx === 0
+      ? [0, 0.28, 0.42, 1]
+      : idx === 1
+      ? [0, 0.26, 0.4, 0.64, 0.78, 1]
+      : [0, 0.62, 0.78, 1],
+    idx === 0
+      ? [1, 1, 0, 0]
+      : idx === 1
+      ? [0, 0, 1, 1, 0, 0]
+      : [0, 0, 1, 1]
+  );
+
+  // Counter-velocity artwork pan inside the cinematic frame
+  const imgY = useTransform(
+    progress,
+    idx === 0 ? [0, 0.45] : idx === 1 ? [0.25, 0.8] : [0.58, 1],
+    [-22, 22]
+  );
+
+  // Compositor-only darkroom-to-color bloom: fade monochrome top layer opacity from 1 -> 0
+  const monochromeOpacity = useTransform(
+    progress,
+    idx === 0
+      ? [0, 0.14, 0.34]
+      : idx === 1
+      ? [0.26, 0.44, 0.68]
+      : [0.6, 0.8, 1],
+    [0.92, 0, 0]
+  );
+
+  const bloomOpacity = useTransform(
+    progress,
+    idx === 0
+      ? [0, 0.14, 0.36]
+      : idx === 1
+      ? [0.26, 0.44, 0.72]
+      : [0.6, 0.8, 1],
+    [0.14, 0.92, 0.72]
+  );
+
+  const barScaleX = useTransform(
+    progress,
+    idx === 0 ? [0, 0.24] : idx === 1 ? [0.28, 0.56] : [0.62, 0.9],
+    [0.15, 1]
+  );
+
+  const numeralY = useTransform(
+    progress,
+    idx === 0 ? [0, 0.48] : idx === 1 ? [0.24, 0.82] : [0.58, 1],
+    [28, -28]
+  );
 
   return (
-    <section id="how-it-plays" className="w-full bg-[#070708] border-b border-[#F0ECE4]/12">
-      <div className="max-w-[1440px] mx-auto lg:border-x border-[#F0ECE4]/12">
-        {/* Part A — 3-Act Midnight Loop Masthead */}
-        <div className="px-6 lg:px-14 py-14 lg:py-20 border-b border-[#F0ECE4]/12 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
-          <div className="lg:col-span-7 space-y-2.5">
-            <p className="tabular-mono text-[11px] uppercase tracking-[0.24em] text-[#D4B47C]">
-              ACT STRUCTURE · 4–20 GUESTS
-            </p>
-            <h2 className="font-display headline-balance text-[clamp(2.4rem,4.5vw,4.25rem)] text-[#F0ECE4] leading-[0.96] tracking-[-0.025em]">
-              How Midnight <span className="italic text-[#D4B47C]">Unfolds</span>
-            </h2>
+    <motion.article
+      style={{
+        y,
+        scale,
+        rotateX,
+        opacity,
+        zIndex: isCurrent ? 20 : 10 - idx,
+        pointerEvents: isCurrent ? 'auto' : 'none',
+        transformStyle: 'preserve-3d',
+      }}
+      className="absolute inset-0 bg-[#08080B] border border-[#F0ECE4]/14 shadow-[0_28px_72px_rgba(0,0,0,0.82)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 will-change-transform"
+    >
+      {/* Top Illuminated Accent Line */}
+      <motion.div
+        aria-hidden="true"
+        style={{
+          scaleX: barScaleX,
+          backgroundColor: act.accentHex,
+          transformOrigin: 'left',
+        }}
+        className="absolute top-0 inset-x-0 h-[3px] z-20 will-change-transform"
+      />
+
+      {/* Left (7 cols): Cinematic Parallax Plate with GPU-Composited Color Bloom */}
+      <div className="lg:col-span-7 relative h-[175px] sm:h-[260px] lg:h-full overflow-hidden border-b lg:border-b-0 lg:border-r border-[#F0ECE4]/12 bg-[#0C0C0F]">
+        <motion.div
+          style={{ y: imgY }}
+          className="relative w-full h-[126%] -mt-[13%] will-change-transform"
+        >
+          {/* Full-color base artwork */}
+          <img
+            src={act.image}
+            alt={act.alt}
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover brightness-[0.98] contrast-[1.08]"
+          />
+          {/* Pre-filtered darkroom monochrome twin — fades smoothly via GPU opacity */}
+          <motion.img
+            src={act.image}
+            alt=""
+            aria-hidden="true"
+            referrerPolicy="no-referrer"
+            style={{ opacity: monochromeOpacity }}
+            className="pointer-events-none absolute inset-0 w-full h-full object-cover grayscale brightness-[0.46] contrast-[1.22] will-change-transform"
+          />
+        </motion.div>
+
+        <motion.div
+          aria-hidden="true"
+          style={{
+            opacity: bloomOpacity,
+            background: act.bloomGradient,
+          }}
+          className="pointer-events-none absolute inset-0 mix-blend-screen"
+        />
+
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#070708]/92 via-[#070708]/22 to-[#070708]/36"
+        />
+
+        <div className="pointer-events-none absolute inset-0 p-4 sm:p-5">
+          <ActBrassSchematic kind={act.schematic} />
+        </div>
+
+        <span
+          style={{ color: act.accentHex }}
+          className="absolute bottom-3 left-4 sm:left-6 font-mono text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.22em]"
+        >
+          {act.label}
+        </span>
+      </div>
+
+      {/* Right (5 cols): Editorial Act Narrative with Drifting Background Numeral */}
+      <div className="lg:col-span-5 relative p-5 sm:p-8 lg:p-10 flex flex-col justify-between bg-[#09090C] overflow-hidden">
+        <motion.span
+          aria-hidden="true"
+          style={{ y: numeralY, color: `${act.accentHex}18` }}
+          className="pointer-events-none select-none absolute -right-2 -top-4 sm:-right-3 sm:-top-6 font-display text-[110px] sm:text-[175px] leading-none tracking-[-0.04em] will-change-transform"
+        >
+          {act.num}
+        </motion.span>
+
+        <div className="relative z-10">
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="w-2 h-2 rotate-45"
+              style={{ backgroundColor: act.accentHex }}
+            />
+            <span
+              style={{ color: act.accentHex }}
+              className="font-mono text-[10.5px] sm:text-[11px] uppercase tracking-[0.22em] tabular-nums"
+            >
+              Act {act.num} of 03
+            </span>
           </div>
-          <p className="lg:col-span-5 text-[15px] leading-[1.68] text-[#A8A39B]">
-            Every round cycles through secret deals, silent midnight moves, and razor-edge daytime
-            trials — automated so first-time guests and veteran hosts never lose tension.
+
+          <h3 className="mt-2.5 sm:mt-4 font-display text-[clamp(1.55rem,3vw,2.75rem)] leading-[1.02] tracking-[-0.02em] text-[#F0ECE4]">
+            {act.title}
+          </h3>
+
+          <div
+            aria-hidden="true"
+            className="mt-3 sm:mt-4 w-12 h-[2px]"
+            style={{ backgroundColor: act.accentHex }}
+          />
+
+          <p className="mt-3 sm:mt-5 text-[13.5px] sm:text-[15.5px] leading-[1.6] sm:leading-[1.7] text-[#B8B2A8] max-w-[40ch]">
+            {act.copy}
           </p>
         </div>
 
-        {/* 3-Column Broadsheet Chronicle Grid with Real 35mm Noir Photography */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[#F0ECE4]/12">
-          {ACTS.map((act) => (
-            <article key={act.num} className="group p-6 lg:p-10 flex flex-col justify-between gap-6">
-              <div className="space-y-6">
-                <div className="relative aspect-[16/10] border border-[#F0ECE4]/16 overflow-hidden bg-[#09090B]">
-                  <div
-                    data-parallax-plate
-                    className="absolute -inset-y-8 inset-x-0 will-change-transform"
-                  >
-                    <Image
-                      src={act.image}
-                      alt={act.alt}
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 33vw"
-                      className="object-cover scale-105 transition-transform duration-700 ease-out group-hover:scale-[1.1]"
-                    />
-                  </div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#070708]/85 via-[#070708]/25 to-transparent" />
-                  <div className="absolute inset-0 pointer-events-none opacity-80">
-                    {act.schematic}
-                  </div>
-                  <span className="absolute top-3 left-3 px-2 py-0.5 bg-[#070708]/75 border border-[#D4B47C]/35 tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
-                    ACT {act.num}
-                  </span>
-                </div>
+        <div className="relative z-10 pt-3.5 sm:pt-5 mt-3.5 sm:mt-6 border-t border-[#F0ECE4]/12">
+          <p className="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.16em] sm:tracking-[0.18em] text-[#D4B47C]">
+            {act.detail}
+          </p>
+        </div>
+      </div>
+    </motion.article>
+  );
+}
 
-                <div className="space-y-3">
-                  <div className="flex items-baseline gap-3">
-                    <span className="font-display text-4xl text-[#D4B47C]/85">{act.num}</span>
-                    <h3 className="font-display text-2xl sm:text-3xl text-[#F0ECE4]">{act.title}</h3>
-                  </div>
-                  <p className="text-sm leading-[1.7] text-[#A8A39B]">{act.copy}</p>
+export function HowItPlaysSection() {
+  const runwayRef = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: runwayRef,
+    offset: ['start start', 'end end'],
+  });
+
+  // Damped spring eliminates wheel-notch stutter across all 3 Acts
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 26,
+    mass: 0.25,
+    restDelta: 0.0005,
+  });
+
+  const [activeActIdx, setActiveActIdx] = useState(0);
+
+  const syncActFromProgress = (latest: number) => {
+    const next = latest < 0.36 ? 0 : latest < 0.7 ? 1 : 2;
+    setActiveActIdx((prev) => (prev === next ? prev : next));
+  };
+
+  useMotionValueEvent(scrollYProgress, 'change', syncActFromProgress);
+
+  useEffect(() => {
+    const syncFromDom = () => {
+      const runway = runwayRef.current;
+      if (!runway) return;
+      const rect = runway.getBoundingClientRect();
+      const scrollable = Math.max(1, runway.offsetHeight - window.innerHeight);
+      const raw = Math.min(1, Math.max(0, -rect.top / scrollable));
+      syncActFromProgress(raw);
+    };
+    syncFromDom();
+    window.addEventListener('scroll', syncFromDom, { passive: true });
+    window.addEventListener('resize', syncFromDom, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', syncFromDom);
+      window.removeEventListener('resize', syncFromDom);
+    };
+  }, []);
+
+  // Compositor-only headline illumination & scaleX progress bar
+  const headlineGlowOpacity = useTransform(smoothProgress, [0, 0.55], [0, 1]);
+  const scrubScaleX = useTransform(smoothProgress, [0, 1], [0.1, 1]);
+
+  const jumpToAct = (idx: number) => {
+    parlorAudio.playFoley('paper');
+    const runway = runwayRef.current;
+    if (!runway) return;
+    const runwayTop = runway.getBoundingClientRect().top + window.scrollY;
+    const scrollable = Math.max(0, runway.offsetHeight - window.innerHeight);
+    const targetFraction = idx === 0 ? 0.08 : idx === 1 ? 0.54 : 0.92;
+    window.scrollTo({
+      top: runwayTop + scrollable * targetFraction,
+      behavior: 'smooth',
+    });
+  };
+
+  return (
+    <section
+      id="how-it-plays"
+      className="bg-[#070708] border-b border-[#F0ECE4]/12 overflow-x-clip scroll-mt-[80px] md:scroll-mt-[96px]"
+    >
+      <div className="max-w-[1440px] mx-auto border-x border-[#F0ECE4]/10">
+        {/* Continuously Scrubbed In-Place 3-Act Parallax Chronicle (Playing modes live strictly in Play Now modal) */}
+        <div ref={runwayRef} className="relative min-h-[260vh]">
+          <div className="sticky top-[74px] sm:top-[88px] md:top-[96px] min-h-[calc(100vh-84px)] md:min-h-[calc(100vh-96px)] flex flex-col justify-start lg:justify-center overflow-hidden pb-14 lg:pb-6">
+            {/* Header Row + Interactive Act Tabs */}
+            <div className="px-5 sm:px-10 lg:px-14 py-4 sm:py-6 lg:py-6 border-b border-[#F0ECE4]/12 flex flex-col lg:flex-row lg:items-end justify-between gap-3.5 sm:gap-5">
+              <div className="max-w-[680px]">
+                <h2 className="relative font-display text-[clamp(1.85rem,3.8vw,3.5rem)] font-medium leading-[1.02] tracking-[-0.02em] [text-wrap:balance]">
+                  <span className="text-[#F5F0E6]">How Midnight Unfolds</span>
+                  <motion.span
+                    aria-hidden="true"
+                    style={{ opacity: headlineGlowOpacity }}
+                    className="pointer-events-none absolute inset-0 select-none bg-gradient-to-r from-[#F2D28E] via-[#E0525E] to-[#D4B47C] bg-clip-text text-transparent"
+                  >
+                    How Midnight Unfolds
+                  </motion.span>
+                </h2>
+              </div>
+
+              <div className="flex items-center justify-between lg:justify-end gap-3 sm:gap-5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {ACTS.map((act, idx) => {
+                    const isCurrent = activeActIdx === idx;
+                    return (
+                      <button
+                        key={act.num}
+                        type="button"
+                        onClick={() => jumpToAct(idx)}
+                        className={`px-2.5 sm:px-3 py-1.5 font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.16em] border transition-colors cursor-pointer whitespace-nowrap ${
+                          isCurrent
+                            ? 'border-[#D4B47C] bg-[#D4B47C] text-[#070708] font-semibold'
+                            : 'border-[#F0ECE4]/16 bg-[#0B0B0E] text-[#98938B] hover:text-[#F0ECE4]'
+                        }`}
+                      >
+                        {act.num} · {act.short}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-            </article>
-          ))}
-        </div>
-
-        {/* Part B — Two Ways to Stage the Room (Interactive Switcher) */}
-        <div className="border-t border-[#F0ECE4]/12">
-          <div className="grid grid-cols-2 divide-x divide-[#F0ECE4]/12" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeMode === 'live'}
-              onClick={() => {
-                playParlorSfx('click');
-                setActiveMode('live');
-              }}
-              className={`py-6 px-5 lg:px-14 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4B47C] ${
-                activeMode === 'live'
-                  ? 'border-t-2 border-t-[#D4B47C] bg-[#0E0E10] text-[#F0ECE4]'
-                  : 'border-t-2 border-t-transparent bg-[#070708] hover:bg-[#0B0B0D] text-[#8E8A84]'
-              }`}
-            >
-              <p className="tabular-mono text-[11px] uppercase tracking-[0.18em] text-[#D4B47C]">
-                01 / LIVE ROOM
-              </p>
-              <p className="text-xs sm:text-sm mt-1 text-[#A8A39B]">
-                Multi-Device · Phones + QR Code
-              </p>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeMode === 'tabletop'}
-              onClick={() => {
-                playParlorSfx('click');
-                setActiveMode('tabletop');
-              }}
-              className={`py-6 px-5 lg:px-14 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4B47C] ${
-                activeMode === 'tabletop'
-                  ? 'border-t-2 border-t-[#D4B47C] bg-[#0E0E10] text-[#F0ECE4]'
-                  : 'border-t-2 border-t-transparent bg-[#070708] hover:bg-[#0B0B0D] text-[#8E8A84]'
-              }`}
-            >
-              <p className="tabular-mono text-[11px] uppercase tracking-[0.18em] text-[#D4B47C]">
-                02 / TABLETOP MODE
-              </p>
-              <p className="text-xs sm:text-sm mt-1 text-[#A8A39B]">
-                Single Device · Host Grimoire &amp; Offline
-              </p>
-            </button>
-          </div>
-
-          {/* Active Mode Stage */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch border-t border-[#F0ECE4]/12 bg-[#0E0E10]">
-            <div className="lg:col-span-6 p-6 lg:p-14 flex flex-col justify-between gap-8 lg:border-r border-[#F0ECE4]/12">
-              {activeMode === 'live' ? (
-                <>
-                  <div className="space-y-4">
-                    <p className="tabular-mono text-[11px] uppercase tracking-[0.22em] text-[#D4B47C]">
-                      QR ENTRY · SERVER-ENFORCED PRIVACY
-                    </p>
-                    <h3 className="font-display headline-balance text-3xl sm:text-4xl text-[#F0ECE4] leading-[1.04]">
-                      Every Guest Holds a Secret on Their Own Phone.
-                    </h3>
-                    <p className="text-[15px] leading-[1.7] text-[#A8A39B]">
-                      Guests scan one QR code or type a 4-letter Room Code — zero app downloads,
-                      zero accounts required. Private dossiers, silent midnight targets, and live
-                      trial ballots synchronize across 4 to 20 phones in real time.
-                    </p>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playParlorSfx('click');
-                          router.push('/room/host');
-                        }}
-                        className="px-7 py-3.5 min-h-[48px] rounded-[2px] bg-[#A61C26] hover:bg-[#C42430] text-[#F0ECE4] text-xs font-semibold uppercase tracking-[0.18em] transition-colors"
-                      >
-                        Create Live Room
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playParlorSfx('click');
-                          setShowJoinInput((v) => !v);
-                        }}
-                        className="px-6 py-3.5 min-h-[48px] rounded-[2px] border border-[#F0ECE4]/20 hover:border-[#D4B47C] text-[#F0ECE4] text-xs font-medium uppercase tracking-[0.16em] transition-colors"
-                      >
-                        Join with Room Code
-                      </button>
-                    </div>
-
-                    {showJoinInput && (
-                      <div className="flex items-stretch max-w-sm border border-[#D4B47C]/45 bg-[#070708]">
-                        <input
-                          type="text"
-                          value={cleanCode}
-                          maxLength={4}
-                          autoCapitalize="characters"
-                          onChange={(e) => setRoomCode(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && cleanCode.length === 4) {
-                              router.push(`/join/${cleanCode}`);
-                            }
-                          }}
-                          placeholder="ENTER 4-LETTER CODE"
-                          className="flex-1 bg-transparent px-4 py-3 tabular-mono text-xs uppercase tracking-[0.2em] text-[#F0ECE4] placeholder:text-[#8E8A84] focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            router.push(cleanCode.length === 4 ? `/join/${cleanCode}` : '/join')
-                          }
-                          className="px-4 py-3 border-l border-[#D4B47C]/45 text-[#D4B47C] hover:bg-[#D4B47C] hover:text-[#070708] tabular-mono text-[11px] uppercase tracking-[0.16em] transition-colors"
-                        >
-                          Enter →
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="space-y-4">
-                    <p className="tabular-mono text-[11px] uppercase tracking-[0.22em] text-[#D4B47C]">
-                      SINGLE HOST DEVICE · WORKS OFFLINE
-                    </p>
-                    <h3 className="font-display headline-balance text-3xl sm:text-4xl text-[#F0ECE4] leading-[1.04]">
-                      One Device. One Candlelit Table. Zero Signal Needed.
-                    </h3>
-                    <p className="text-[15px] leading-[1.7] text-[#A8A39B]">
-                      Run the entire party from one phone or tablet. Pass for shoulder-safe
-                      dossier reveals, then lead spoken night phases with cast-aware narrator
-                      scripts, a live seating ring, and instant undo controls.
-                    </p>
-                  </div>
-
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playParlorSfx('click');
-                        router.push('/grimoire');
-                      }}
-                      className="px-7 py-3.5 min-h-[48px] rounded-[2px] bg-[#A61C26] hover:bg-[#C42430] text-[#F0ECE4] text-xs font-semibold uppercase tracking-[0.18em] transition-colors"
-                    >
-                      Launch Tabletop Host
-                    </button>
-                  </div>
-                </>
-              )}
             </div>
 
-            {/* Right — Atmospheric Noir Plate + Brass Blueprint Overlay */}
-            <div className="lg:col-span-6 p-6 lg:p-12 bg-[#09090B] flex items-center justify-center relative overflow-hidden min-h-[340px]">
+            {/* In-Place Stacked Act Stage */}
+            <div className="px-5 sm:px-10 lg:px-14 py-4 sm:py-7 lg:py-9 bg-[radial-gradient(ellipse_75%_55%_at_50%_42%,rgba(212,180,124,0.06),transparent_72%)]">
               <div
-                data-parallax-plate
-                className="pointer-events-none absolute -inset-y-12 inset-x-0 will-change-transform"
+                className="relative w-full h-[415px] sm:h-[510px] lg:h-[430px]"
+                style={{ perspective: '1600px' }}
               >
-                <Image
-                  src={activeMode === 'live' ? '/noir/triptych-night.jpg' : '/noir/closing-table.jpg'}
-                  alt=""
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover opacity-30 scale-105"
-                />
+                {ACTS.map((act, idx) => (
+                  <ScrubbedActLayer
+                    key={act.num}
+                    act={act}
+                    idx={idx}
+                    progress={smoothProgress}
+                    isCurrent={activeActIdx === idx}
+                  />
+                ))}
               </div>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(7,7,8,0.45)_0%,rgba(7,7,8,0.92)_82%)]"
-              />
-              {activeMode === 'live' ? (
-                <svg viewBox="0 0 440 280" className="relative z-10 w-full max-w-[440px]" aria-label="Live Room circular table schematic">
-                  <circle cx="220" cy="140" r="108" fill="none" stroke="#D4B47C" strokeWidth="0.85" strokeDasharray="4 4" opacity="0.75" />
-                  {[0, 36, 72, 108, 144, 180, 216, 252, 288, 324].map((deg, idx) => {
-                    const rad = (deg * Math.PI) / 180;
-                    const x = 220 + Math.cos(rad) * 108;
-                    const y = 140 + Math.sin(rad) * 108;
-                    return (
-                      <g key={deg}>
-                        <line x1="220" y1="140" x2={x} y2={y} stroke="#D4B47C" strokeWidth="0.55" opacity="0.35" />
-                        <rect x={x - 7} y={y - 11} width="14" height="22" rx="1" fill="#070708" stroke={idx % 3 === 0 ? '#A61C26' : '#D4B47C'} strokeWidth="1" />
-                      </g>
-                    );
-                  })}
-                  <rect x="164" y="98" width="112" height="84" fill="#0C0C0E" fillOpacity="0.92" stroke="#D4B47C" strokeWidth="1" />
-                  <rect x="172" y="106" width="96" height="68" fill="none" stroke="#F0ECE4" strokeWidth="0.4" opacity="0.3" />
-                  <text x="220" y="132" textAnchor="middle" fill="#8E8A84" fontSize="8" fontFamily="monospace" letterSpacing="2">
-                    ROOM PASS
-                  </text>
-                  <text x="220" y="156" textAnchor="middle" fill="#F0ECE4" fontSize="20" fontFamily="monospace" letterSpacing="5">
-                    VLVT
-                  </text>
-                </svg>
-              ) : (
-                <svg viewBox="0 0 440 280" className="relative z-10 w-full max-w-[440px]" aria-label="Tabletop Host Grimoire seating schematic">
-                  <circle cx="220" cy="140" r="106" fill="none" stroke="#D4B47C" strokeWidth="0.9" opacity="0.8" />
-                  <circle cx="220" cy="140" r="76" fill="none" stroke="#F0ECE4" strokeWidth="0.45" strokeDasharray="2 4" opacity="0.35" />
-                  {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg, idx) => {
-                    const rad = (deg * Math.PI) / 180;
-                    const x = 220 + Math.cos(rad) * 106;
-                    const y = 140 + Math.sin(rad) * 106;
-                    return (
-                      <g key={deg}>
-                        <circle cx={x} cy={y} r="10" fill="#070708" stroke={idx === 2 || idx === 7 ? '#A61C26' : '#D4B47C'} strokeWidth="0.9" />
-                        <text x={x} y={y + 3} textAnchor="middle" fill="#F0ECE4" fontSize="7" fontFamily="monospace">
-                          {String(idx + 1).padStart(2, '0')}
-                        </text>
-                      </g>
-                    );
-                  })}
-                  <rect x="172" y="106" width="96" height="68" fill="#0C0C0E" fillOpacity="0.92" stroke="#D4B47C" strokeWidth="1" />
-                  <line x1="220" y1="106" x2="220" y2="174" stroke="#D4B47C" strokeWidth="0.6" opacity="0.6" />
-                  <text x="220" y="136" textAnchor="middle" fill="#D4B47C" fontSize="8" fontFamily="monospace" letterSpacing="2">
-                    HOST GRIMOIRE
-                  </text>
-                  <text x="220" y="154" textAnchor="middle" fill="#8E8A84" fontSize="7" fontFamily="monospace">
-                    OFFLINE · 1 DEVICE
-                  </text>
-                </svg>
-              )}
+
+              {/* Compositor-Only Illuminated Scroll Progress Bar */}
+              <div className="mt-4 sm:mt-6 flex items-center gap-4 sm:gap-5">
+                <span className="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.18em] text-[#98938B] whitespace-nowrap shrink-0">
+                  Scroll Through All 3 Acts
+                </span>
+                <div className="h-[2px] flex-1 bg-[#F0ECE4]/12 overflow-hidden">
+                  <motion.div
+                    style={{ scaleX: scrubScaleX, transformOrigin: 'left' }}
+                    className="h-full w-full bg-gradient-to-r from-[#C42430] via-[#5D8FC4] to-[#D4B47C] will-change-transform"
+                  />
+                </div>
+                <span className="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.2em] text-[#D4B47C] tabular-nums shrink-0">
+                  0{activeActIdx + 1} / 03
+                </span>
+              </div>
             </div>
           </div>
         </div>

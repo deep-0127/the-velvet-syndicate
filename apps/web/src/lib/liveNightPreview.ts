@@ -123,7 +123,7 @@ export function computeLiveInvestigatorSignal(
   ) {
     if (blocked.has(actor.id)) {
       return {
-        verdict: jailed.has(actor.id) ? 'JAILED — Give No Result' : 'ROLEBLOCKED — Give No Result',
+        verdict: jailed.has(actor.id) ? 'JAILED: Give No Result' : 'ROLEBLOCKED: Give No Result',
         tone: 'blocked',
       };
     }
@@ -132,9 +132,9 @@ export function computeLiveInvestigatorSignal(
   const isImpaired = poisoned.has(actor.id) || actor.role === 'deluded';
   const impairNote =
     actor.role === 'deluded'
-      ? 'Deluded — inverted/false read'
+      ? 'Deluded: inverted/false read'
       : poisoned.has(actor.id)
-      ? 'Poisoned — inverted/false read'
+      ? 'Poisoned: inverted/false read'
       : undefined;
 
   if (draft.type === 'whisper_sense') {

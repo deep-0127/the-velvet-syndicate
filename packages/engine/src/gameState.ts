@@ -457,8 +457,8 @@ export function resolveDayVote(
       visibility: 'public',
       title: `${nominee.name} Executed`,
       message: state.settings.dayVotingAndWin.revealRoleOnDeath
-        ? `${nominee.name} was voted out (${guiltyCount}–${innocentCount}). They were the ${getRoleDef(nominee.role).name}.`
-        : `${nominee.name} was voted out (${guiltyCount}–${innocentCount}).`,
+        ? `${nominee.name} was voted out (${guiltyCount} to ${innocentCount}). They were the ${getRoleDef(nominee.role).name}.`
+        : `${nominee.name} was voted out (${guiltyCount} to ${innocentCount}).`,
       category: 'vote',
     });
 
@@ -543,7 +543,7 @@ export function resolveDayVote(
       round: state.round,
       phase: 'day_voting',
       visibility: 'public',
-      title: outcome === 'runoff' ? 'Tie Vote — Runoff Required' : `${nominee.name} Spared`,
+      title: outcome === 'runoff' ? 'Tie Vote: Runoff Required' : `${nominee.name} Spared`,
       message: `${nominee.name} survived the ballot (${guiltyCount} Guilty, ${innocentCount} Innocent).`,
       category: 'vote',
     });

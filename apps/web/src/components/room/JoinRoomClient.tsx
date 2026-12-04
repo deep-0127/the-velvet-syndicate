@@ -233,7 +233,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
   const hasPin = Boolean(view?.self.has_pin ?? activeSession?.hasPin);
 
   return (
-    <div className="min-h-screen bg-[#070708] text-[#F0ECE4] broadsheet-grain flex flex-col">
+    <div className="min-h-screen bg-[#070708] text-[#F0ECE4] noir-grain flex flex-col">
       {/* Minimal Broadsheet Top Bar */}
       <header className="sticky top-0 z-30 bg-[#070708]/92 backdrop-blur-md border-b border-[#F0ECE4]/12">
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
@@ -252,7 +252,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
             </span>
           </Link>
 
-          <div className="flex items-center gap-4 tabular-mono text-[11px] uppercase tracking-[0.18em]">
+          <div className="flex items-center gap-4 font-mono tabular-nums text-[11px] uppercase tracking-[0.18em]">
             {activeSession ? (
               <>
                 <span className="text-[#D4B47C]">ROOM {activeSession.roomCode}</span>
@@ -284,10 +284,10 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
           /* ── ENTRY GATE: JOIN WITH PIN OR REJOIN WITH NAME + PIN ── */
           <div className="max-w-[540px] mx-auto space-y-6">
             <div className="space-y-2 pb-5 border-b border-[#F0ECE4]/14">
-              <p className="tabular-mono text-[11px] uppercase tracking-[0.22em] text-[#D4B47C]">
+              <p className="font-mono tabular-nums text-[11px] uppercase tracking-[0.22em] text-[#D4B47C]">
                 LIVE ROOM ADMISSION · NAME + PIN RECOVERY
               </p>
-              <h1 className="font-display headline-balance text-4xl sm:text-5xl text-[#F0ECE4] leading-[1.02]">
+              <h1 className="font-display [text-wrap:balance] text-4xl sm:text-5xl text-[#F0ECE4] leading-[1.02]">
                 {tab === 'join' ? 'Claim Your Seat' : 'Rejoin Your Seat'}
               </h1>
               <p className="text-sm text-[#A8A39B] leading-relaxed">
@@ -301,18 +301,18 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
             {savedSession && (
               <div className="p-4 border border-[#D4B47C]/45 bg-[#121114] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <p className="tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
+                  <p className="font-mono tabular-nums text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
                     SAVED SEAT ON THIS DEVICE
                   </p>
                   <p className="text-sm text-[#F0ECE4] mt-0.5">
-                    Room <span className="tabular-mono">{savedSession.roomCode}</span> ·{' '}
+                    Room <span className="font-mono tabular-nums">{savedSession.roomCode}</span> ·{' '}
                     <span className="font-medium">{savedSession.nickname}</span>
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleResumeSaved}
-                  className="px-4 py-2 bg-[#D4B47C] text-[#070708] tabular-mono text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-[#E2C794] transition-colors shrink-0"
+                  className="px-4 py-2 bg-[#D4B47C] text-[#070708] font-mono tabular-nums text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-[#E2C794] transition-colors shrink-0"
                 >
                   Resume Seat →
                 </button>
@@ -328,7 +328,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                   setErrorMsg(null);
                   setErrorCode(null);
                 }}
-                className={`py-3 px-4 tabular-mono text-[11px] uppercase tracking-[0.18em] transition-colors border-r border-[#F0ECE4]/14 ${
+                className={`py-3 px-4 font-mono tabular-nums text-[11px] uppercase tracking-[0.18em] transition-colors border-r border-[#F0ECE4]/14 ${
                   tab === 'join'
                     ? 'bg-[#161518] text-[#F0ECE4] border-b-2 border-b-[#D4B47C]'
                     : 'text-[#8E8A84] hover:text-[#F0ECE4]'
@@ -343,7 +343,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                   setErrorMsg(null);
                   setErrorCode(null);
                 }}
-                className={`py-3 px-4 tabular-mono text-[11px] uppercase tracking-[0.18em] transition-colors ${
+                className={`py-3 px-4 font-mono tabular-nums text-[11px] uppercase tracking-[0.18em] transition-colors ${
                   tab === 'rejoin'
                     ? 'bg-[#161518] text-[#F0ECE4] border-b-2 border-b-[#A61C26]'
                     : 'text-[#8E8A84] hover:text-[#F0ECE4]'
@@ -361,7 +361,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
               <div className="space-y-2">
                 <label
                   htmlFor="room-code-input"
-                  className="block tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#8E8A84]"
+                  className="block font-mono tabular-nums text-[10px] uppercase tracking-[0.2em] text-[#8E8A84]"
                 >
                   ROOM CODE (4 CHARACTERS)
                 </label>
@@ -375,14 +375,14 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                   value={roomCode}
                   onChange={(e) => setRoomCode(normalizeRoomCode(e.target.value))}
                   placeholder="ABCD"
-                  className="w-full px-4 py-3 bg-[#070708] border border-[#F0ECE4]/18 focus:border-[#D4B47C] focus:outline-none tabular-mono text-xl tracking-[0.3em] uppercase text-[#F0ECE4] placeholder:text-[#8E8A84]/40"
+                  className="w-full px-4 py-3 bg-[#070708] border border-[#F0ECE4]/18 focus:border-[#D4B47C] focus:outline-none font-mono tabular-nums text-xl tracking-[0.3em] uppercase text-[#F0ECE4] placeholder:text-[#8E8A84]/40"
                 />
               </div>
 
               <div className="space-y-2">
                 <label
                   htmlFor="guest-name-input"
-                  className="block tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#8E8A84]"
+                  className="block font-mono tabular-nums text-[10px] uppercase tracking-[0.2em] text-[#8E8A84]"
                 >
                   GUEST NAME
                 </label>
@@ -402,14 +402,14 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="guest-pin-input"
-                    className="block tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#8E8A84]"
+                    className="block font-mono tabular-nums text-[10px] uppercase tracking-[0.2em] text-[#8E8A84]"
                   >
                     {tab === 'join' ? 'SET ROOM PIN (4–6 DIGITS)' : 'YOUR ROOM PIN (4–6 DIGITS)'}
                   </label>
                   <button
                     type="button"
                     onClick={() => setShowPin((v) => !v)}
-                    className="tabular-mono text-[10px] uppercase tracking-[0.16em] text-[#D4B47C] hover:text-[#F0ECE4]"
+                    className="font-mono tabular-nums text-[10px] uppercase tracking-[0.16em] text-[#D4B47C] hover:text-[#F0ECE4]"
                   >
                     {showPin ? 'Hide' : 'Show'}
                   </button>
@@ -424,7 +424,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                   value={pin}
                   onChange={(e) => setPin(normalizePin(e.target.value))}
                   placeholder="••••"
-                  className="w-full px-4 py-3 bg-[#070708] border border-[#F0ECE4]/18 focus:border-[#D4B47C] focus:outline-none tabular-mono text-xl tracking-[0.35em] text-[#F0ECE4] placeholder:text-[#8E8A84]/40"
+                  className="w-full px-4 py-3 bg-[#070708] border border-[#F0ECE4]/18 focus:border-[#D4B47C] focus:outline-none font-mono tabular-nums text-xl tracking-[0.35em] text-[#F0ECE4] placeholder:text-[#8E8A84]/40"
                 />
                 <p className="text-xs text-[#8E8A84]">
                   {tab === 'join'
@@ -448,7 +448,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                           setErrorMsg(null);
                           setErrorCode(null);
                         }}
-                        className="tabular-mono text-[11px] uppercase tracking-[0.16em] text-[#D4B47C] underline underline-offset-4 hover:text-[#F0ECE4]"
+                        className="font-mono tabular-nums text-[11px] uppercase tracking-[0.16em] text-[#D4B47C] underline underline-offset-4 hover:text-[#F0ECE4]"
                       >
                         Switch to Rejoin With PIN →
                       </button>
@@ -459,7 +459,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3.5 px-6 bg-[#A61C26] hover:bg-[#C42430] disabled:opacity-50 text-[#F0ECE4] tabular-mono text-xs uppercase tracking-[0.2em] font-medium transition-colors"
+                className="w-full py-3.5 px-6 bg-[#A61C26] hover:bg-[#C42430] disabled:opacity-50 text-[#F0ECE4] font-mono tabular-nums text-xs uppercase tracking-[0.2em] font-medium transition-colors"
               >
                 {submitting
                   ? tab === 'join'
@@ -481,12 +481,12 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                 className="p-5 sm:p-6 border border-[#D4B47C]/45 bg-[#121114] flex flex-col md:flex-row md:items-end justify-between gap-4"
               >
                 <div className="space-y-1.5 flex-1">
-                  <p className="tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
+                  <p className="font-mono tabular-nums text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
                     ROOM RECOVERY PIN · {activeSession.nickname}
                   </p>
                   <p className="text-xs text-[#A8A39B]">
                     If you ever lose signal or close this tab, reopen{' '}
-                    <span className="tabular-mono text-[#F0ECE4]">
+                    <span className="font-mono tabular-nums text-[#F0ECE4]">
                       /join/{activeSession.roomCode}
                     </span>{' '}
                     and enter your Name + PIN to reclaim Seat{' '}
@@ -501,12 +501,12 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                       value={newPin}
                       onChange={(e) => setNewPin(normalizePin(e.target.value))}
                       placeholder="New 4–6 digit PIN"
-                      className="flex-1 px-3 py-2 bg-[#070708] border border-[#F0ECE4]/20 focus:border-[#D4B47C] focus:outline-none tabular-mono text-sm tracking-[0.25em] text-[#F0ECE4]"
+                      className="flex-1 px-3 py-2 bg-[#070708] border border-[#F0ECE4]/20 focus:border-[#D4B47C] focus:outline-none font-mono tabular-nums text-sm tracking-[0.25em] text-[#F0ECE4]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowNewPin((v) => !v)}
-                      className="px-2.5 py-2 border border-[#F0ECE4]/16 tabular-mono text-[10px] uppercase text-[#8E8A84] hover:text-[#F0ECE4]"
+                      className="px-2.5 py-2 border border-[#F0ECE4]/16 font-mono tabular-nums text-[10px] uppercase text-[#8E8A84] hover:text-[#F0ECE4]"
                     >
                       {showNewPin ? 'Hide' : 'Show'}
                     </button>
@@ -520,14 +520,14 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                   <button
                     type="submit"
                     disabled={pinSaving}
-                    className="px-4 py-2 bg-[#D4B47C] text-[#070708] tabular-mono text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-[#E2C794] disabled:opacity-50"
+                    className="px-4 py-2 bg-[#D4B47C] text-[#070708] font-mono tabular-nums text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-[#E2C794] disabled:opacity-50"
                   >
                     {pinSaving ? 'Saving…' : 'Save PIN'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setPinDrawerOpen(false)}
-                    className="px-3 py-2 border border-[#F0ECE4]/18 tabular-mono text-[11px] uppercase tracking-[0.16em] text-[#8E8A84] hover:text-[#F0ECE4]"
+                    className="px-3 py-2 border border-[#F0ECE4]/18 font-mono tabular-nums text-[11px] uppercase tracking-[0.16em] text-[#8E8A84] hover:text-[#F0ECE4]"
                   >
                     Close
                   </button>
@@ -538,7 +538,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
             {/* Room Masthead */}
             <div className="pb-6 border-b border-[#F0ECE4]/14 flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
-                <p className="tabular-mono text-[11px] uppercase tracking-[0.22em] text-[#D4B47C]">
+                <p className="font-mono tabular-nums text-[11px] uppercase tracking-[0.22em] text-[#D4B47C]">
                   SEAT {String((view?.self.seat_index ?? 0) + 1).padStart(2, '0')} ·{' '}
                   {view?.room.phase?.toUpperCase() ?? 'SYNCING'} · ROUND {view?.room.round ?? 1}
                 </p>
@@ -547,7 +547,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                 </h1>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 tabular-mono text-[11px] uppercase tracking-[0.16em]">
+              <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums text-[11px] uppercase tracking-[0.16em]">
                 <button
                   type="button"
                   onClick={() => void refreshPlayerView(activeSession)}
@@ -596,7 +596,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                   }}
                   className="p-6 sm:p-8 border border-[#D4B47C]/40 bg-[#0F0F11] select-none cursor-pointer space-y-5"
                 >
-                  <div className="flex items-center justify-between tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
+                  <div className="flex items-center justify-between font-mono tabular-nums text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
                     <span>PRIVATE DOSSIER</span>
                     <span>{peeking ? 'RELEASE TO CONCEAL' : 'HOLD TO PEEK'}</span>
                   </div>
@@ -606,7 +606,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                       <p className="font-display text-2xl text-[#F0ECE4]">Awaiting the Deal</p>
                       <p className="text-sm text-[#8E8A84]">
                         You are seated in Room{' '}
-                        <span className="tabular-mono text-[#F0ECE4]">
+                        <span className="font-mono tabular-nums text-[#F0ECE4]">
                           {activeSession.roomCode}
                         </span>
                         . Your secret role will appear here once the Host deals the script.
@@ -614,7 +614,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                     </div>
                   ) : peeking ? (
                     <div className="py-4 space-y-3">
-                      <p className="tabular-mono text-[11px] uppercase tracking-[0.2em] text-[#D4B47C]">
+                      <p className="font-mono tabular-nums text-[11px] uppercase tracking-[0.2em] text-[#D4B47C]">
                         {myRoleDef?.faction ?? 'CLASSIFIED'}
                       </p>
                       <h2 className="font-display text-3xl sm:text-4xl text-[#F0ECE4]">
@@ -628,13 +628,13 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
 
                       {view.teammates.length > 0 && (
                         <div className="pt-4 border-t border-[#F0ECE4]/14 space-y-1.5">
-                          <p className="tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#E0525E]">
+                          <p className="font-mono tabular-nums text-[10px] uppercase tracking-[0.2em] text-[#E0525E]">
                             SYNDICATE CONFEDERATES
                           </p>
                           {view.teammates.map((tm) => (
                             <p key={tm.player_id} className="text-xs text-[#F0ECE4]">
                               {tm.nickname}{' '}
-                              <span className="tabular-mono text-[#8E8A84]">
+                              <span className="font-mono tabular-nums text-[#8E8A84]">
                                 · {safeRoleDef(tm.role)?.name ?? tm.role}
                               </span>
                             </p>
@@ -645,7 +645,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                   ) : (
                     <div className="py-8 text-center border border-dashed border-[#F0ECE4]/16 bg-[#070708] space-y-2">
                       <p className="font-display text-2xl text-[#F0ECE4]">Dossier Sealed</p>
-                      <p className="tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#8E8A84]">
+                      <p className="font-mono tabular-nums text-[10px] uppercase tracking-[0.2em] text-[#8E8A84]">
                         PRESS &amp; HOLD TO VIEW YOUR ROLE
                       </p>
                     </div>
@@ -654,7 +654,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
 
                 {/* Seated Roster */}
                 <div className="border border-[#F0ECE4]/14 bg-[#0F0F11]">
-                  <div className="px-5 py-3.5 border-b border-[#F0ECE4]/12 flex items-center justify-between tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#8E8A84]">
+                  <div className="px-5 py-3.5 border-b border-[#F0ECE4]/12 flex items-center justify-between font-mono tabular-nums text-[10px] uppercase tracking-[0.2em] text-[#8E8A84]">
                     <span>TABLE ROSTER</span>
                     <span>{view?.seats.length ?? 0} SEATED</span>
                   </div>
@@ -665,7 +665,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                         className="px-5 py-3 flex items-center justify-between text-sm"
                       >
                         <span className="flex items-center gap-3">
-                          <span className="tabular-mono text-[11px] text-[#8E8A84]">
+                          <span className="font-mono tabular-nums text-[11px] text-[#8E8A84]">
                             {String(seat.seat_index + 1).padStart(2, '0')}
                           </span>
                           <span
@@ -677,7 +677,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                             {seat.id === activeSession.playerId ? ' (You)' : ''}
                           </span>
                         </span>
-                        <span className="tabular-mono text-[10px] uppercase tracking-[0.16em] text-[#8E8A84]">
+                        <span className="font-mono tabular-nums text-[10px] uppercase tracking-[0.16em] text-[#8E8A84]">
                           {seat.alive
                             ? 'ALIVE'
                             : seat.cleaned_by_janitor
@@ -692,7 +692,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
 
               {/* Right Column: Midnight Gazette & Private Inbox */}
               <div className="lg:col-span-7 border border-[#F0ECE4]/14 bg-[#0F0F11] flex flex-col">
-                <div className="px-6 py-4 border-b border-[#F0ECE4]/12 flex items-center justify-between tabular-mono text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
+                <div className="px-6 py-4 border-b border-[#F0ECE4]/12 flex items-center justify-between font-mono tabular-nums text-[10px] uppercase tracking-[0.2em] text-[#D4B47C]">
                   <span>THE MIDNIGHT GAZETTE &amp; PRIVATE DISPATCHES</span>
                   <span>{view?.events.length ?? 0} ENTRIES</span>
                 </div>
@@ -706,7 +706,7 @@ export function JoinRoomClient({ initialRoomCode = '' }: JoinRoomClientProps) {
                   <div className="divide-y divide-[#F0ECE4]/10">
                     {view.events.map((evt) => (
                       <article key={evt.id} className="p-5 sm:p-6 space-y-1.5">
-                        <div className="flex items-center justify-between tabular-mono text-[10px] uppercase tracking-[0.18em]">
+                        <div className="flex items-center justify-between font-mono tabular-nums text-[10px] uppercase tracking-[0.18em]">
                           <span
                             className={
                               evt.visibility === 'private'

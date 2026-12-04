@@ -4,57 +4,172 @@ import { getRoleDef } from './roles';
 import type { ComposedScript, GameSettings, RoleId, ScriptVibe } from './types';
 
 export interface VibePools {
+  id: ScriptVibe;
+  label: string;
+  bestFor: string;
+  shortDescription: string;
   description: string;
+  signatureRoles: RoleId[];
   townInfo: RoleId[];
   townProtect: RoleId[];
   townPower: RoleId[];
   syndicateSupport: RoleId[];
   neutrals: RoleId[];
   neutralTargetRatio: number;
+  neutralRatioPct: number;
 }
+
+export const SCRIPT_VIBE_ORDER: readonly ScriptVibe[] = [
+  'classic_noir',
+  'smoke_and_mirrors',
+  'velvet_tribunal',
+  'bloodbath',
+  'chaos_and_wildcards',
+] as const;
 
 export const VIBE_POOLS: Record<ScriptVibe, VibePools> = {
   classic_noir: {
+    id: 'classic_noir',
+    label: 'Classic Noir',
+    bestFor: 'First-time tables',
+    shortDescription:
+      'Clean social deduction with reliable Town clues, solid protection, and minimal fake-clue traps. Ideal for first-time tables.',
     description:
       'Classic Noir is the cleanest way to play: Town gets reliable clues and protection, while the Syndicate relies on bluffing and voting strategy. There are very few fake-clue traps, making it ideal for first-time players and classic social deduction.',
+    signatureRoles: [
+      'detective',
+      'sheriff',
+      'doctor',
+      'bodyguard',
+      'vigilante',
+      'consort',
+      'framer',
+      'consigliere',
+      'jester',
+      'survivor',
+    ],
     townInfo: ['detective', 'sheriff', 'lookout', 'tracker'],
     townProtect: ['doctor', 'bodyguard', 'escort'],
     townPower: ['vigilante', 'magistrate', 'jailer'],
     syndicateSupport: ['consort', 'framer', 'consigliere'],
     neutrals: ['jester', 'survivor'],
     neutralTargetRatio: 0.09,
+    neutralRatioPct: 9,
   },
   smoke_and_mirrors: {
+    id: 'smoke_and_mirrors',
+    label: 'Smoke & Mirrors',
+    bestFor: 'Paranoid cross-checking',
+    shortDescription:
+      'High-suspicion misinformation where clues can be flipped, poisoned, or disguised, forcing players to cross-check stories.',
     description:
-      'Smoke & Mirrors is a high-suspicion mystery style: Town receives plenty of clues, but hidden roles can secretly flip or disguise those results. Players cannot blindly trust a single check—they have to compare stories and spot contradictions.',
+      'Smoke & Mirrors is a high-suspicion mystery style: Town receives plenty of clues, but hidden roles can secretly flip or disguise those results. Players cannot blindly trust a single check and have to compare stories and spot contradictions.',
+    signatureRoles: [
+      'informant',
+      'whisper_sense',
+      'coroner',
+      'deluded',
+      'miller',
+      'poisoner',
+      'janitor',
+      'sleeper_agent',
+      'executioner',
+    ],
     townInfo: ['detective', 'informant', 'whisper_sense', 'tracker', 'coroner'],
     townProtect: ['doctor', 'escort', 'bailiff'],
     townPower: ['deluded', 'miller', 'lookout', 'medium'],
     syndicateSupport: ['poisoner', 'framer', 'janitor', 'sleeper_agent', 'consigliere'],
     neutrals: ['jester', 'executioner'],
     neutralTargetRatio: 0.11,
+    neutralRatioPct: 11,
+  },
+  velvet_tribunal: {
+    id: 'velvet_tribunal',
+    label: 'Velvet Tribunal',
+    bestFor: 'Daytime debate & trials',
+    shortDescription:
+      'Daytime courtroom drama built on public trials, double votes, silenced witnesses, and post-mortem testimony where speeches decide the night.',
+    description:
+      'Velvet Tribunal turns the spotlight onto daytime courtroom drama: double-voting Magistrates, public Prosecutors, Bailiffs, Mediums, and Coroners cross-examine alibis while Blackmailers and Consiglieres work to sway the verdict.',
+    signatureRoles: [
+      'magistrate',
+      'prosecutor',
+      'bailiff',
+      'medium',
+      'coroner',
+      'lookout',
+      'blackmailer',
+      'consigliere',
+      'executioner',
+      'jester',
+    ],
+    townInfo: ['coroner', 'medium', 'lookout', 'detective'],
+    townProtect: ['doctor', 'bailiff', 'escort'],
+    townPower: ['magistrate', 'prosecutor', 'bodyguard'],
+    syndicateSupport: ['blackmailer', 'consigliere', 'consort', 'framer'],
+    neutrals: ['executioner', 'jester', 'survivor'],
+    neutralTargetRatio: 0.12,
+    neutralRatioPct: 12,
   },
   bloodbath: {
+    id: 'bloodbath',
+    label: 'Bloodbath',
+    bestFor: 'Fast high-lethality rounds',
+    shortDescription:
+      'Fast, high-lethality rounds with multiple nightly killers, including Town sharpshooters and independent predators, shrinking the table quickly.',
     description:
-      'Bloodbath turns up the pace and danger: multiple guests can eliminate players at night—including Town sharpshooters and independent lone killers—so the table shrinks quickly and every night save or vote matters immediately.',
+      'Bloodbath turns up the pace and danger: multiple guests can eliminate players at night, including Town sharpshooters and independent lone killers, so the table shrinks quickly and every night save or vote matters immediately.',
+    signatureRoles: [
+      'sheriff',
+      'jailer',
+      'vigilante',
+      'veteran',
+      'blackmailer',
+      'back_alley_doc',
+      'serial_killer',
+      'arsonist',
+    ],
     townInfo: ['sheriff', 'lookout', 'tracker', 'coroner'],
     townProtect: ['doctor', 'bodyguard', 'jailer'],
     townPower: ['vigilante', 'veteran', 'magistrate'],
     syndicateSupport: ['consort', 'blackmailer', 'back_alley_doc', 'janitor'],
     neutrals: ['serial_killer', 'arsonist', 'survivor'],
     neutralTargetRatio: 0.14,
+    neutralRatioPct: 14,
   },
   chaos_and_wildcards: {
+    id: 'chaos_and_wildcards',
+    label: 'Chaos & Wildcards',
+    bestFor: 'Twist-heavy wildcards',
+    shortDescription:
+      'Twist-heavy games with secret third-party win conditions, room swaps, and bold daytime callouts that can flip the table in one round.',
     description:
       'Chaos & Wildcards is built for unforgettable plot twists: third-party guests chase their own secret goals, targets can be secretly swapped at night, and bold daytime callouts can flip the entire table in one round.',
+    signatureRoles: [
+      'fixer',
+      'prosecutor',
+      'martyr',
+      'poisoner',
+      'sleeper_agent',
+      'jester',
+      'executioner',
+      'amnesiac',
+      'puppeteer',
+      'arsonist',
+    ],
     townInfo: ['informant', 'whisper_sense', 'detective', 'medium'],
     townProtect: ['fixer', 'doctor', 'bodyguard'],
     townPower: ['prosecutor', 'martyr', 'veteran', 'vigilante', 'magistrate'],
     syndicateSupport: ['poisoner', 'blackmailer', 'sleeper_agent', 'janitor'],
     neutrals: ['jester', 'executioner', 'amnesiac', 'puppeteer', 'arsonist'],
     neutralTargetRatio: 0.18,
+    neutralRatioPct: 18,
   },
 };
+
+export const SCRIPT_VIBE_CATALOG: readonly VibePools[] = SCRIPT_VIBE_ORDER.map(
+  (id) => VIBE_POOLS[id]
+);
 
 const PLAIN_ROLE_GLOSS: Partial<Record<RoleId, string>> = {
   detective: 'checks whether a guest is Syndicate',
@@ -67,7 +182,7 @@ const PLAIN_ROLE_GLOSS: Partial<Record<RoleId, string>> = {
   medium: 'speaks with eliminated guests to uncover hidden roles',
   doctor: 'saves 1 guest from a night attack',
   bodyguard: 'blocks an attack and takes the attacker down with them',
-  jailer: 'locks a guest up overnight—blocking and protecting them',
+  jailer: 'locks a guest up overnight, blocking and protecting them',
   escort: 'distracts a guest so their night ability fails',
   fixer: 'secretly swaps two guests’ rooms for the night',
   vigilante: 'can shoot a suspect at night (risks guilt if wrong)',
@@ -299,15 +414,15 @@ export function buildDetailedJustification(
   // 3. Why This Matchup Stays Balanced & What Twists to Expect
   if (neutralRoles.length > 0) {
     bullets.push(
-      `Wildcards to Watch For: ${describeRoleList(neutralRoles)}. These guests aren’t on Town’s or Syndicate’s side—so someone acting suspicious might be baiting a vote or chasing their own hidden win!`
+      `Wildcards to Watch For: ${describeRoleList(neutralRoles)}. These guests aren’t on Town’s or Syndicate’s side, so someone acting suspicious might be baiting a vote or chasing their own hidden win!`
     );
   } else if (roles.includes('godfather') || roles.includes('framer') || roles.includes('poisoner')) {
     bullets.push(
-      `Why It Stays Close: Town has real night clues, but Syndicate deception means a single “Innocent” or “Guilty” result isn’t automatically final—players have to cross-check claims and vote patterns before eliminating someone.`
+      `Why It Stays Close: Town has real night clues, but Syndicate deception means a single “Innocent” or “Guilty” result isn’t automatically final. Players have to cross-check claims and vote patterns before eliminating someone.`
     );
   } else {
     bullets.push(
-      `Why It Stays Close: With no tricky fake-clue roles in this ${vibe.replace(/_/g, ' ')} cast, every clue is genuine—so the game comes down to timing night saves, sharp speeches, and reading the room.`
+      `Why It Stays Close: With no tricky fake-clue roles in this ${VIBE_POOLS[vibe].label} cast, every clue is genuine, so the game comes down to timing night saves, sharp speeches, and reading the room.`
     );
   }
 

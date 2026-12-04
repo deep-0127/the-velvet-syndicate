@@ -812,7 +812,7 @@ export function resolveNightPhase(
       victim.revealedRole = null;
       pushEvent({
         visibility: 'public',
-        title: `${victim.name} Found Dead — Scene Cleaned`,
+        title: `${victim.name} Found Dead: Scene Cleaned`,
         message: `${victim.name} was eliminated overnight, but the Janitor scrubbed every trace of their identity.`,
         category: 'clean',
       });
@@ -853,8 +853,8 @@ export function resolveNightPhase(
         pushEvent({
           visibility: 'private',
           recipientIds: [p.id],
-          title: 'Target Lost — Converted to Jester',
-          message: 'Your Executioner target died during the night. You are now a Jester — get yourself executed during the Day to win!',
+          title: 'Target Lost: Converted to Jester',
+          message: 'Your Executioner target died during the night. You are now a Jester. Get yourself executed during the Day to win!',
           category: 'system',
         });
       }

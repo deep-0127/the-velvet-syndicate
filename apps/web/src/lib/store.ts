@@ -451,7 +451,7 @@ export const useVelvetStore = create<VelvetStore>()(
                 reason:
                   winner === 'draw'
                     ? 'Match ended early by the Host as a Draw.'
-                    : `Match ended by the Host — ${winner === 'town' ? 'Town' : 'Syndicate'} declared winner.`,
+                    : `Match ended by the Host: ${winner === 'town' ? 'Town' : 'Syndicate'} declared winner.`,
               },
             },
           };

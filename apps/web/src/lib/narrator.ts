@@ -46,7 +46,7 @@ export function buildNightNarratorScript(game: GameState): string[] {
   if (game.round === 1 && acquaintedSyndicateNames.length > 0) {
     const knownGroup = [...sharedSyndicateNames, ...acquaintedSyndicateNames];
     lines.push(
-      `Known Syndicate allies (${knownGroup.join(', ')}), open your eyes briefly to recognize each other in silence—do not signal targets—then close your eyes.`
+      `Known Syndicate allies (${knownGroup.join(', ')}), open your eyes briefly to recognize each other in silence, do not signal targets, then close your eyes.`
     );
   }
 
@@ -118,7 +118,7 @@ export function buildNightNarratorScript(game: GameState): string[] {
     const killerTier = getRoleCoordinationTier(killerRole, allRoles, game.settings);
     if (killerTier === 'acquainted') {
       lines.push(
-        `${getRoleDef(killerRole).name}, wake alone—without your teammates—and point to tonight’s Syndicate target.`
+        `${getRoleDef(killerRole).name}, wake alone, without your teammates, and point to tonight’s Syndicate target.`
       );
     } else {
       if (livingRoles.has('mafioso')) {
@@ -183,5 +183,5 @@ export function speakNoirLine(text: string): void {
 
 export function describeRoleHeader(roleId: string): string {
   const def = getRoleDef(roleId as never);
-  return `${def.name} — ${def.tagline}`;
+  return `${def.name}: ${def.tagline}`;
 }

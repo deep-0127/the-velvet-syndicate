@@ -5,16 +5,12 @@ import {
   createInitialGameState,
   DEFAULT_SETTINGS,
   getValidNightTargets,
+  SCRIPT_VIBE_ORDER,
 } from '../index';
 
-describe('Matchmaker Equilibrium Sweep (4 vibes × 4–20 players)', () => {
-  it('maintains tight Town vs Syndicate balance across all 68 combinations', () => {
-    const vibes = [
-      'classic_noir',
-      'smoke_and_mirrors',
-      'bloodbath',
-      'chaos_and_wildcards',
-    ] as const;
+describe('Matchmaker Equilibrium Sweep (5 vibes × 4–20 players)', () => {
+  it('maintains tight Town vs Syndicate balance across all 85 combinations', () => {
+    const vibes = SCRIPT_VIBE_ORDER;
 
     for (const vibe of vibes) {
       for (let count = 4; count <= 20; count++) {
