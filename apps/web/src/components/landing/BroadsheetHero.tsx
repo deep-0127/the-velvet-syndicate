@@ -127,7 +127,8 @@ export function BroadsheetHero({ onOpenPlayNow }: BroadsheetHeroProps) {
               role={activeRole}
               flipped={flipped}
               onToggleFlip={() => setFlipped((v) => !v)}
-              heightClassName="h-[440px] lg:h-[530px]"
+              dossierIndex={roleIndex + 1}
+              totalRoles={ROLE_LIST.length}
             />
           </div>
 

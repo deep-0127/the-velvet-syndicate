@@ -95,16 +95,16 @@ export function LandingExperience() {
   };
 
   const handleLaunchLiveHost = () => {
-    router.push('/host');
+    router.push('/room/host');
   };
 
   const handleJoinRoomCode = (code: string) => {
-    router.push(`/room/${encodeURIComponent(code.toUpperCase())}`);
+    router.push(`/join/${encodeURIComponent(code.toUpperCase())}`);
   };
 
   const handleLaunchTabletop = () => {
     setActiveStep('lobby');
-    router.push('/tabletop');
+    router.push('/grimoire');
   };
 
   return (

@@ -1,4 +1,4 @@
-import { JoinRoomClient } from '@/components/room/JoinRoomClient';
+import { JoinRoomForm } from '@/components/JoinRoomForm';
 
 export default async function JoinCodePage({
   params,
@@ -6,5 +6,5 @@ export default async function JoinCodePage({
   params: Promise<{ code: string }>;
 }) {
   const { code } = await params;
-  return <JoinRoomClient initialRoomCode={code} />;
+  return <JoinRoomForm initialCode={code} />;
 }

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { UndoToastProvider } from '@/components/UndoToastProvider';
+import { CommandMenu } from '@/components/CommandMenu';
 
 export const metadata: Metadata = {
   title: 'The Velvet Syndicate · Theatrical Social Deduction After Dark',
@@ -36,7 +38,10 @@ export default function RootLayout({
         suppressHydrationWarning
         className="bg-[#070708] text-[#F0ECE4] font-sans antialiased selection:bg-[#A61C26] selection:text-[#F0ECE4] overflow-x-hidden"
       >
-        {children}
+        <UndoToastProvider>
+          {children}
+          <CommandMenu />
+        </UndoToastProvider>
       </body>
     </html>
   );

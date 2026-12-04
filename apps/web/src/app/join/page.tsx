@@ -1,5 +1,5 @@
-import { JoinRoomClient } from '@/components/room/JoinRoomClient';
+import { JoinRoomForm } from '@/components/JoinRoomForm';
 
 export default function JoinPage() {
-  return <JoinRoomClient />;
+  return <JoinRoomForm />;
 }
