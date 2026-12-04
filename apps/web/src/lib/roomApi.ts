@@ -8,6 +8,7 @@ export interface GuestSession {
   nickname: string;
   guestToken: string;
   guestTokenHash: string;
+  hasPin?: boolean;
 }
 
 export interface HostSession {
@@ -33,6 +34,7 @@ export interface AuthorizedPlayerView {
     alive: boolean;
     perceived_role: string | null;
     ghost_vote_used: boolean;
+    has_pin?: boolean;
   };
   teammates: Array<{ player_id: string; nickname: string; role: string }>;
   seats: Array<{
@@ -55,6 +57,99 @@ export interface AuthorizedPlayerView {
     message: string;
     created_at: string;
   }>;
+}
+
+export type RoomPinErrorCode =
+  | 'room_not_found'
+  | 'nickname_taken'
+  | 'room_already_started'
+  | 'room_full'
+  | 'invalid_nickname'
+  | 'invalid_pin'
+  | 'invalid_credentials'
+  | 'pin_not_set'
+  | 'unauthorized_guest'
+  | 'unknown';
+
+export class RoomPinError extends Error {
+  code: RoomPinErrorCode;
+
+  constructor(code: RoomPinErrorCode, message: string) {
+    super(message);
+    this.name = 'RoomPinError';
+    this.code = code;
+  }
+}
+
+const PIN_ERROR_MESSAGES: Record<RoomPinErrorCode, string> = {
+  room_not_found: 'Room code not found or no longer active.',
+  nickname_taken:
+    'That guest name is already seated in this room. Switch to Rejoin Seat and enter your PIN to reconnect.',
+  room_already_started:
+    'This game is already in progress. Use Rejoin Seat with your Name & PIN to reconnect.',
+  room_full: 'This table is already at maximum capacity (20 guests).',
+  invalid_nickname: 'Enter a guest name between 1 and 32 characters.',
+  invalid_pin: 'Enter a numeric PIN of 4 to 6 digits.',
+  invalid_credentials: 'No matching seat found for that Name and PIN in this room.',
+  pin_not_set: 'This seat does not have a recovery PIN set yet.',
+  unauthorized_guest: 'Your session expired. Rejoin with your Name and PIN.',
+  unknown: 'Unable to reach the room right now. Please try again.',
+};
+
+export function normalizeRoomCode(raw: string): string {
+  return raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+}
+
+export function normalizeGuestName(raw: string): string {
+  return raw.replace(/\s+/g, ' ').trim();
+}
+
+export function normalizePin(raw: string): string {
+  return raw.replace(/\D/g, '').slice(0, 6);
+}
+
+export function validatePin(pin: string): boolean {
+  return /^\d{4,6}$/.test(pin.trim());
+}
+
+export function generateGuestToken(): string {
+  if (typeof crypto !== 'undefined' && 'getRandomValues' in crypto) {
+    const bytes = new Uint8Array(24);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return `guest_${Date.now()}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`;
+}
+
+export async function sha256Hex(input: string): Promise<string> {
+  if (typeof crypto === 'undefined' || !crypto.subtle) {
+    throw new Error('Secure Web Crypto API is required for PIN hashing.');
+  }
+  const encoded = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest('SHA-256', encoded);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Computes a room- and player-scoped SHA-256 hash of a guest's recovery PIN.
+ * Plaintext PINs are never sent to or stored in Supabase.
+ */
+export async function hashRoomPin(
+  roomCode: string,
+  nickname: string,
+  pin: string
+): Promise<string> {
+  const normalizedCode = normalizeRoomCode(roomCode);
+  const normalizedName = normalizeGuestName(nickname).toLowerCase();
+  const normalizedPin = normalizePin(pin);
+  return sha256Hex(`velvet-pin-v1:${normalizedCode}:${normalizedName}:${normalizedPin}`);
+}
+
+function toRoomPinError(rawCode: unknown, fallback?: string): RoomPinError {
+  const code = (
+    typeof rawCode === 'string' && rawCode in PIN_ERROR_MESSAGES ? rawCode : 'unknown'
+  ) as RoomPinErrorCode;
+  return new RoomPinError(code, fallback ?? PIN_ERROR_MESSAGES[code]);
 }
 
 // In-flight deduplication + client-side idempotency keys so a rapid double-tap never submits twice
@@ -110,6 +205,173 @@ export async function callRoomApi<T = Record<string, unknown>>(
   } finally {
     inFlightRequests.delete(fingerprint);
   }
+}
+
+/**
+ * Claims a new seat in a room with a player-chosen 4–6 digit recovery PIN.
+ * Saves the guest session locally and notifies the room via Realtime ping.
+ */
+export async function joinRoomWithPin(params: {
+  roomCode: string;
+  nickname: string;
+  pin: string;
+}): Promise<GuestSession> {
+  const roomCode = normalizeRoomCode(params.roomCode);
+  const nickname = normalizeGuestName(params.nickname);
+  const pin = normalizePin(params.pin);
+
+  if (roomCode.length !== 4) {
+    throw toRoomPinError('room_not_found', 'Enter a valid 4-character room code.');
+  }
+  if (!nickname || nickname.length > 32) {
+    throw toRoomPinError('invalid_nickname');
+  }
+  if (!validatePin(pin)) {
+    throw toRoomPinError('invalid_pin');
+  }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    throw new RoomPinError('unknown', 'Supabase is not configured.');
+  }
+
+  const guestToken = generateGuestToken();
+  const [guestTokenHash, pinHash] = await Promise.all([
+    sha256Hex(guestToken),
+    hashRoomPin(roomCode, nickname, pin),
+  ]);
+
+  const { data, error } = await supabase.rpc('join_room_with_pin', {
+    p_room_code: roomCode,
+    p_nickname: nickname,
+    p_pin_hash: pinHash,
+    p_guest_token_hash: guestTokenHash,
+  });
+
+  if (error) {
+    throw new RoomPinError('unknown', error.message || PIN_ERROR_MESSAGES.unknown);
+  }
+
+  const result = (data ?? {}) as Record<string, unknown>;
+  if (result.error) {
+    throw toRoomPinError(result.error);
+  }
+
+  const session: GuestSession = {
+    roomCode: String(result.room_code ?? roomCode),
+    playerId: String(result.player_id),
+    nickname: String(result.nickname ?? nickname),
+    guestToken,
+    guestTokenHash,
+    hasPin: true,
+  };
+
+  saveGuestSession(session);
+  void broadcastRoomPing(session.roomCode);
+  return session;
+}
+
+/**
+ * Reclaims an existing seat in a room using (Room Code + Name + PIN).
+ * Rotates the seat's guest_token_hash so the reconnecting device immediately
+ * restores access to the player's secret role and private dossier.
+ */
+export async function rejoinRoomWithPin(params: {
+  roomCode: string;
+  nickname: string;
+  pin: string;
+}): Promise<GuestSession> {
+  const roomCode = normalizeRoomCode(params.roomCode);
+  const nickname = normalizeGuestName(params.nickname);
+  const pin = normalizePin(params.pin);
+
+  if (roomCode.length !== 4) {
+    throw toRoomPinError('room_not_found', 'Enter a valid 4-character room code.');
+  }
+  if (!nickname) {
+    throw toRoomPinError('invalid_nickname');
+  }
+  if (!validatePin(pin)) {
+    throw toRoomPinError('invalid_pin');
+  }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    throw new RoomPinError('unknown', 'Supabase is not configured.');
+  }
+
+  const guestToken = generateGuestToken();
+  const [guestTokenHash, pinHash] = await Promise.all([
+    sha256Hex(guestToken),
+    hashRoomPin(roomCode, nickname, pin),
+  ]);
+
+  const { data, error } = await supabase.rpc('rejoin_room_with_pin', {
+    p_room_code: roomCode,
+    p_nickname: nickname,
+    p_pin_hash: pinHash,
+    p_new_guest_token_hash: guestTokenHash,
+  });
+
+  if (error) {
+    throw new RoomPinError('unknown', error.message || PIN_ERROR_MESSAGES.unknown);
+  }
+
+  const result = (data ?? {}) as Record<string, unknown>;
+  if (result.error) {
+    throw toRoomPinError(result.error);
+  }
+
+  const session: GuestSession = {
+    roomCode: String(result.room_code ?? roomCode),
+    playerId: String(result.player_id),
+    nickname: String(result.nickname ?? nickname),
+    guestToken,
+    guestTokenHash,
+    hasPin: true,
+  };
+
+  saveGuestSession(session);
+  void broadcastRoomPing(session.roomCode);
+  return session;
+}
+
+/**
+ * Sets or updates the recovery PIN for an already-seated player.
+ */
+export async function setPlayerRoomPin(params: {
+  session: GuestSession;
+  pin: string;
+}): Promise<GuestSession> {
+  const pin = normalizePin(params.pin);
+  if (!validatePin(pin)) {
+    throw toRoomPinError('invalid_pin');
+  }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    throw new RoomPinError('unknown', 'Supabase is not configured.');
+  }
+
+  const pinHash = await hashRoomPin(params.session.roomCode, params.session.nickname, pin);
+  const { data, error } = await supabase.rpc('set_player_pin', {
+    p_room_code: params.session.roomCode,
+    p_guest_token_hash: params.session.guestTokenHash,
+    p_pin_hash: pinHash,
+  });
+
+  if (error) {
+    throw new RoomPinError('unknown', error.message || PIN_ERROR_MESSAGES.unknown);
+  }
+
+  const result = (data ?? {}) as Record<string, unknown>;
+  if (result.error) {
+    throw toRoomPinError(result.error);
+  }
+
+  const updated: GuestSession = { ...params.session, hasPin: true };
+  saveGuestSession(updated);
+  return updated;
 }
 
 export async function fetchAuthorizedPlayerView(
@@ -200,6 +462,13 @@ export function loadGuestSession(roomCode: string): GuestSession | null {
   } catch {
     return null;
   }
+}
+
+export function clearGuestSession(roomCode: string) {
+  if (typeof window === 'undefined') return;
+  sessionStorage.removeItem(GUEST_KEY(roomCode));
+  localStorage.removeItem(GUEST_KEY(roomCode));
+  sessionStorage.removeItem(SWR_VIEW_KEY(roomCode));
 }
 
 export function saveHostSession(session: HostSession) {
